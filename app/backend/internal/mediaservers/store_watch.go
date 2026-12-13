@@ -255,7 +255,7 @@ func WatchedByAnyone(ctx context.Context, q watchReader) (AnyoneWatched, error) 
 	if !out.Enabled {
 		return out, nil
 	}
-	rows, err := q.QueryContext(ctx, "SELECT title_id FROM watch_state UNION SELECT title_id FROM trakt_watch_state WHERE user_id = ? ORDER BY title_id", traktOwner(ctx, q))
+	rows, err := q.QueryContext(ctx, "SELECT title_id FROM watch_state UNION SELECT title_id FROM trakt_watch_state WHERE user_id = ? UNION SELECT title_id FROM watched_local WHERE watched = 1 ORDER BY title_id", traktOwner(ctx, q))
 	if err != nil {
 		return out, err
 	}

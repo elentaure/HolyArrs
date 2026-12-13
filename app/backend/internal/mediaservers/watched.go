@@ -118,6 +118,8 @@ func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, ids []string
 			w.shows, err = l.plexShows(ctx, w.m)
 		} else if w.m.Kind == "silo" {
 			w.shows, err = l.siloItems(ctx, w.m, "series")
+		} else if w.m.Kind == "kodi" {
+			w.shows, err = l.kodiShows(ctx, w.m)
 		} else {
 			w.shows, w.users, err = l.jellyShows(ctx, w.m)
 		}
@@ -148,6 +150,9 @@ func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, ids []string
 	}
 	if w.m.Kind == "silo" {
 		return l.siloWatchedEpisodes(ctx, w.m, key)
+	}
+	if w.m.Kind == "kodi" {
+		return l.kodiWatchedEpisodes(ctx, w.m, key)
 	}
 	seen := map[[2]int]bool{}
 	var out [][2]int

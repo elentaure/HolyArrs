@@ -40256,6 +40256,68 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/titles/{id}/watched": {
+      "put": {
+        "description": "Marks a movie, or one episode of a show (season and episode), watched or not. The mark is written to the connected Kodi servers by the next watch history run, at most 30 minutes later; a play Kodi saw after last_played (RFC 3339, default now) wins.",
+        "operationId": "putTitleWatched",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "episode": {
+                    "type": "integer"
+                  },
+                  "last_played": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "season": {
+                    "type": "integer"
+                  },
+                  "watched": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "watched"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "Not a movie or one episode, or a bad last_played."
+          },
+          "403": {
+            "description": "Only the owner may mark titles."
+          },
+          "404": {
+            "description": "No such title."
+          }
+        },
+        "summary": "Mark a title watched or not",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/trailer/batch": {
       "get": {
         "description": "The trailers of the cards on screen at once (?ids=kind:tmdb_id,..., at most 40). streams holds the ones the trailer pass already looked up (memory or SQLite); a title not looked up yet is left out and no lookup starts. Artists' music videos (artist:mbid) not yet known are looked up ahead of time and named in pending. Kid accounts are refused.",

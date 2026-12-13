@@ -220,9 +220,9 @@ func TestKodiParent(t *testing.T) {
 	}
 }
 
-// A Kodi connection never reads people, watch state or labels.
-func TestKodiIsRefreshOnly(t *testing.T) {
-	if !refreshOnly(domain.MediaServer{Kind: "kodi"}) || !refreshOnly(domain.MediaServer{Kind: "subsonic"}) || refreshOnly(domain.MediaServer{Kind: "plex"}) {
+// Only a music server is refresh-only: Kodi's watch state is read.
+func TestKodiIsNotRefreshOnly(t *testing.T) {
+	if refreshOnly(domain.MediaServer{Kind: "kodi"}) || !refreshOnly(domain.MediaServer{Kind: "subsonic"}) || refreshOnly(domain.MediaServer{Kind: "plex"}) {
 		t.Fatal("refreshOnly is wrong")
 	}
 }

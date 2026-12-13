@@ -28,6 +28,14 @@ HolyArrs tells the server to look at a folder again after it imports, renames or
 If the server sees your files under another path, for example in another container, scans find nothing new. Set the path pair under [Paths](#paths).
 :::
 
+## Kodi
+
+HolyArrs asks Kodi to scan each new folder and to clean out removed ones. The connection uses the user name and password of Kodi's web server (Kodi's **Settings > Services > Control**).
+
+- **Watched**: with **Read watch history** on, HolyArrs reads what Kodi has played every 30 minutes. Kodi keeps one play count for the profile in use, not one per person, so it shows as one account. It counts in your Watched marks (the owner's), in **Watched by anyone** and in watched clean-up.
+- **Marking watched (API)**: the owner can mark a movie or an episode with `PUT /api/v1/titles/{id}/watched`, for example `{"watched": true, "season": 1, "episode": 2}` (leave out `season` and `episode` for a movie, add `last_played` for an earlier time). HolyArrs writes it to Kodi within 30 minutes, and keeps trying while Kodi is off. A play Kodi saw after that time wins.
+- Kodi stores times without a time zone, so run HolyArrs with the same time zone as the Kodi box (`TZ`).
+
 ## Silo (preview)
 
 Silo is still before its first stable release, so its API may change. HolyArrs marks it as a preview: a Silo update can stop updates from working until HolyArrs catches up.

@@ -16,11 +16,12 @@ import (
 // web server's user name and password (basic auth). Like a Subsonic-style
 // server it keeps both as one vault secret, the name first, then a new line.
 // HolyArrs asks Kodi to scan each new or renamed folder and to clean
-// removed ones; it never reads people, watch state or labels from Kodi.
+// removed ones. It reads Kodi's play counts while watch history is on, and
+// writes the watched marks the owner set; never people or labels.
 
 // refreshOnly says m is only told about changed folders: never asked for
 // people, watch state, labels or tracks.
-func refreshOnly(m domain.MediaServer) bool { return m.Kind == "subsonic" || m.Kind == "kodi" }
+func refreshOnly(m domain.MediaServer) bool { return m.Kind == "subsonic" }
 
 // kodiCall sends one JSON-RPC call and returns its result. A refusal from
 // Kodi itself comes back in Kodi's words.

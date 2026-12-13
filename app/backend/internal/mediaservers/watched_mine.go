@@ -42,21 +42,7 @@ func WatchedBy(ctx context.Context, q watchReader, userID int64) (MyWatched, err
 		season, episode int
 	}
 	got := map[ep]bool{}
-	add := func(title int64, season, episode int) {
-		k := ep{title, season, episode}
-		if got[k] {
-			return
-		}
-		got[k] = true
-		if season == 0 && episode == 0 {
-			out.Movies = append(out.Movies, title)
-			return
-		}
-		if out.Shows[title] == nil {
-			out.Shows[title] = map[int]int{}
-		}
-		out.Shows[title][season]++
-	}
+	add := func(title int64, season, episode int) { got[ep{title, season, episode}] = true }
 	// What the person watched on Trakt, when they signed in with Trakt.
 	if err := eachTraktWatchedBy(ctx, q, userID, func(title int64, season, episode int) {
 		out.Linked = true
@@ -71,10 +57,58 @@ func WatchedBy(ctx context.Context, q watchReader, userID int64) (MyWatched, err
 	}); err != nil {
 		return out, err
 	}
+	// The owner also gets what Kodi played (it has no people to link) and the
+	// marks set here.
+	var marks []localWatch
+	if userID == accounts.OwnerID(ctx, q) {
+		ms, err := listServers(ctx, q)
+		if err != nil {
+			return out, err
+		}
+		for _, m := range ms {
+			if m.Kind == "kodi" {
+				if err := eachWatchedBy(ctx, q, watchAccount{m.ID, kodiAccount}, func(title int64, season, episode int) {
+					out.Linked = true
+					add(title, season, episode)
+				}); err != nil {
+					return out, err
+				}
+			}
+		}
+		if marks, err = localWatches(ctx, q); err != nil {
+			return out, err
+		}
+	}
 	for _, a := range mine {
 		if err := eachWatchedBy(ctx, q, a, add); err != nil {
 			return out, err
 		}
+	}
+	// A mark wins over what was read, unless a server saw a play after an
+	// "unwatched" mark.
+	for _, w := range marks {
+		k := ep{w.title, w.season, w.episode}
+		if w.watched {
+			got[k] = true
+			continue
+		}
+		later, err := playedSince(ctx, q, w)
+		if err != nil {
+			return out, err
+		}
+		if !later {
+			delete(got, k)
+		}
+	}
+	for k := range got {
+		if k.season == 0 && k.episode == 0 {
+			out.Movies = append(out.Movies, k.title)
+			continue
+		}
+		if out.Shows[k.title] == nil {
+			out.Shows[k.title] = map[int]int{}
+		}
+		out.Shows[k.title][k.season]++
 	}
 	slices.Sort(out.Movies)
 	return out, nil

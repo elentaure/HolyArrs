@@ -690,6 +690,7 @@ episode_pattern
 episode_run_time
 episode_runtime
 episode_wait_minutes
+episodeid
 episodes
 episodes_added
 episodes_changed
@@ -1136,6 +1137,7 @@ last_used_at
 last_watched_at
 last_watched_days
 last_year
+lastplayed
 later
 latest
 launch
@@ -1361,6 +1363,7 @@ movie_results
 moviebackground
 moviebanner
 moviehash_match
+movieid
 movies
 movies_per_week
 moviethumb
@@ -1661,6 +1664,7 @@ plans
 platforms
 play_count
 playabilityStatus
+playcount
 playerStoryboardSpecRenderer
 plays
 plex
@@ -2396,6 +2400,7 @@ tvdb_offset
 tvdb_season
 tvdbid
 tvmaze
+tvshowid
 two_factor
 ty
 type
@@ -2409,6 +2414,7 @@ undo_state
 undone_at
 unfollow
 unique_user_key
+uniqueid
 unkeep_deleted
 unkeep_deleted_episodes
 unkeep_deleted_movies
@@ -2523,6 +2529,7 @@ was_owner
 wasted
 watch_folders
 watch_history
+watched
 watched_at
 watched_edition
 watching

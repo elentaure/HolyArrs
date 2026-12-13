@@ -812,6 +812,7 @@
   "PUT /api/v1/settings/ui",
   "PUT /api/v1/settings/url-base",
   "PUT /api/v1/settings/watch-history",
+  "PUT /api/v1/titles/{id}/watched",
   "PUT /api/v1/sources/{id}",
   "PUT /api/v1/storage-groups",
   "PUT /api/v1/storage-groups/{id}",

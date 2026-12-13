@@ -125,6 +125,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/settings/hands-off":                    webserver.NeedOwner,
 	"PUT /api/v1/settings/hands-off":                    webserver.NeedOwner,
 	"PUT /api/v1/settings/watch-history":                webserver.NeedOwner,
+	"PUT /api/v1/titles/{id}/watched":                   webserver.NeedOwner,
 	"GET /api/v1/settings/plex-labels":                  webserver.NeedOwner,
 	"PUT /api/v1/settings/plex-labels":                  webserver.NeedOwner,
 	"POST /api/v1/settings/plex-labels/run":             webserver.NeedOwner,
@@ -669,9 +670,8 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/app/safe-mode":             webserver.NeedUsers,
 	"POST /api/v1/app/shutdown":              webserver.NeedUsers,
 
-	// This app (3.5.7, 3.5.9): where things are kept needs settings; the
-	// log is for the owner and admins only (it is masked, but it says a
-	// lot about the home network).
+	// This app (3.5.7, 3.5.9): where things are kept needs settings; the log
+	// is for the owner and admins only (masked, but it says much about the home network).
 	"GET /api/v1/app/storage":   webserver.PermSettings,
 	"GET /api/v1/app/about":     webserver.PermSettings,
 	"GET /api/v1/logs":          webserver.NeedUsers,
