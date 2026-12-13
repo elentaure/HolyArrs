@@ -3,14 +3,19 @@ package downloads
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base32"
 	"encoding/hex"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/anacrolix/torrent"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
 func (b *BuiltinTorrent) restoreEntry(saved *builtinEntry) error {
@@ -30,8 +35,12 @@ func (b *BuiltinTorrent) restoreEntry(saved *builtinEntry) error {
 		}
 		metaSaved = true
 	} else if saved.Magnet != "" {
+		m := saved.Magnet
+		if norm, _, ok := normalizeMagnetURI(m); ok {
+			m = norm
+		}
 		var err error
-		spec, err = torrent.TorrentSpecFromMagnetUri(saved.Magnet)
+		spec, err = torrent.TorrentSpecFromMagnetUri(m)
 		if err != nil {
 			return err
 		}
@@ -90,12 +99,37 @@ func (b *BuiltinTorrent) watchInfo(e *builtinEntry) {
 	b.wg.Add(1)
 	go func() {
 		defer b.wg.Done()
-		select {
-		case <-b.stopCh:
-			return
-		case <-e.t.Closed():
-			return
-		case <-e.t.GotInfo():
+		// Re-announce to trackers and DHT while waiting for magnet metadata:
+		// anacrolix/torrent's internal dhtAnnouncer sleeps 15 minutes after a
+		// cold-table announce even once the DHT table populates seconds later.
+		delays := []time.Duration{5 * time.Second, 10 * time.Second, 20 * time.Second}
+		step := 0
+		nextDelay := func() time.Duration {
+			if step < len(delays) {
+				d := delays[step]
+				step++
+				return d
+			}
+			return 30 * time.Second
+		}
+		timer := time.NewTimer(nextDelay())
+		defer timer.Stop()
+	waitLoop:
+		for {
+			select {
+			case <-b.stopCh:
+				return
+			case <-e.t.Closed():
+				return
+			case <-e.t.GotInfo():
+				break waitLoop
+			case <-timer.C:
+				e.t.Reannounce()
+				if !e.Private && !b.dhtOff {
+					b.announceDHT(e.t, 20*time.Second)
+				}
+				timer.Reset(nextDelay())
+			}
 		}
 		b.mu.Lock()
 		defer b.mu.Unlock()
@@ -109,11 +143,43 @@ func (b *BuiltinTorrent) watchInfo(e *builtinEntry) {
 			e.Private = true
 		}
 		b.saveMetainfoFromTorrent(e)
-		if !e.Paused {
+		if e.Paused {
+			// Metadata arrived for a torrent added stopped; now drop peer slots.
+			e.t.DisallowDataDownload()
+			e.t.DisallowDataUpload()
+			e.t.SetMaxEstablishedConns(0)
+		} else {
 			b.applyPrioritiesLocked(e)
 		}
 		_ = b.saveStateLocked()
 	}()
+}
+
+// announceDHT runs a bounded DHT announce on each active DHT server for t.
+func (b *BuiltinTorrent) announceDHT(t *torrent.Torrent, maxWait time.Duration) {
+	if b.cl == nil || t == nil || b.dhtOff {
+		return
+	}
+	for _, ds := range b.cl.DhtServers() {
+		done, stop, err := t.AnnounceToDht(ds)
+		if err != nil {
+			continue
+		}
+		b.wg.Add(1)
+		go func() {
+			defer b.wg.Done()
+			defer stop()
+			tm := time.NewTimer(maxWait)
+			defer tm.Stop()
+			select {
+			case <-done:
+			case <-t.GotInfo():
+			case <-t.Closed():
+			case <-b.stopCh:
+			case <-tm.C:
+			}
+		}()
+	}
 }
 
 func (b *BuiltinTorrent) pauseEntryLocked(e *builtinEntry) {
@@ -122,7 +188,13 @@ func (b *BuiltinTorrent) pauseEntryLocked(e *builtinEntry) {
 	if e.t != nil {
 		e.t.DisallowDataDownload()
 		e.t.DisallowDataUpload()
-		e.t.SetMaxEstablishedConns(0)
+		if e.t.Info() != nil {
+			e.t.SetMaxEstablishedConns(0)
+		} else {
+			// Keep peer slots open until metadata arrives so stopped magnets
+			// (such as season packs choosing files) can resolve their file list.
+			e.t.SetMaxEstablishedConns(builtinDefaultConns)
+		}
 	}
 }
 
@@ -356,3 +428,74 @@ func (b *BuiltinTorrent) AddPeerAddr(hash, addr string) error {
 type stringPeerAddr string
 
 func (a stringPeerAddr) String() string { return string(a) }
+
+// normalizeMagnetURI parses a magnet URI, extracts its canonical lowercase hex
+// info hash, and rewrites any 32-character base32 urn:btih hash to 40-character
+// hex so anacrolix/torrent's strict uppercase base32 decoder never rejects it
+// after safeMagnet lowercases xt values.
+func normalizeMagnetURI(raw string) (normalized, hash string, ok bool) {
+	raw = strings.TrimSpace(raw)
+	if len(raw) < 8 || !strings.EqualFold(raw[:8], "magnet:?") {
+		return "", "", false
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", "", false
+	}
+	q := u.Query()
+	xts := q["xt"]
+	if len(xts) == 0 {
+		return "", "", false
+	}
+	var v1Hash, v2Hash string
+	rewrote := false
+	newXTs := make([]string, 0, len(xts))
+	for _, xt := range xts {
+		low := strings.ToLower(xt)
+		if rest, found := strings.CutPrefix(low, "urn:btih:"); found {
+			switch len(rest) {
+			case 40:
+				if releasename.ValidInfoHash(rest) {
+					v1Hash = rest
+					newXTs = append(newXTs, "urn:btih:"+rest)
+					continue
+				}
+			case 32:
+				if b, err := base32.StdEncoding.DecodeString(strings.ToUpper(rest)); err == nil && len(b) == 20 {
+					v1Hash = hex.EncodeToString(b)
+					newXTs = append(newXTs, "urn:btih:"+v1Hash)
+					rewrote = true
+					continue
+				}
+			}
+			return "", "", false
+		}
+		if rest, found := strings.CutPrefix(low, "urn:btmh:1220"); found && len(rest) == 64 && isHex(rest, 64) {
+			v2Hash = rest
+			newXTs = append(newXTs, "urn:btmh:1220"+rest)
+			continue
+		}
+		newXTs = append(newXTs, xt)
+	}
+	hash = v1Hash
+	if hash == "" {
+		hash = v2Hash
+	}
+	if hash == "" {
+		return "", "", false
+	}
+	if !rewrote {
+		return raw, hash, true
+	}
+	q["xt"] = newXTs
+	// Re-encode keeping xt= unescaped (colons intact) as standard magnet URIs do.
+	var parts []string
+	for _, xt := range q["xt"] {
+		parts = append(parts, "xt="+xt)
+	}
+	q.Del("xt")
+	if rest := q.Encode(); rest != "" {
+		parts = append(parts, rest)
+	}
+	return "magnet:?" + strings.Join(parts, "&"), hash, true
+}

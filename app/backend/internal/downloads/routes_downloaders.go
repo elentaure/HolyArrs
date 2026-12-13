@@ -422,7 +422,11 @@ func (a *Web) TestDownloader(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
 	m := a.Manager()
-	m.Forget(id)
+	// Avoid tearing down a live built-in torrent engine (and its peers/DHT)
+	// when the owner clicks Test.
+	if d.Adapter != "builtin" {
+		m.Forget(id)
+	}
 	start := time.Now()
 	h, err := m.CheckNow(ctx, d)
 	out := map[string]any{"ok": err == nil, "ms": time.Since(start).Milliseconds()}

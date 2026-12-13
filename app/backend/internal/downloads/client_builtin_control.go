@@ -153,7 +153,7 @@ func (b *BuiltinTorrent) Recheck(ctx context.Context, id string) error {
 	return e.t.VerifyDataContext(ctx)
 }
 
-// Reannounce triggers an immediate tracker announce for the torrent.
+// Reannounce triggers an immediate tracker and DHT announce for the torrent.
 func (b *BuiltinTorrent) Reannounce(ctx context.Context, id string) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -170,6 +170,9 @@ func (b *BuiltinTorrent) Reannounce(ctx context.Context, id string) error {
 	}
 	if e.t != nil {
 		e.t.Reannounce()
+		if !e.Private && !b.dhtOff {
+			b.announceDHT(e.t, 20*time.Second)
+		}
 	}
 	return nil
 }
@@ -205,7 +208,7 @@ func (b *BuiltinTorrent) Trackers(ctx context.Context, id string) ([]Tracker, er
 		seeds = max(0, stats.ConnectedSeeders)
 		peers = max(0, stats.ActivePeers-stats.ConnectedSeeders)
 	}
-	dhtOff, pexOff := b.dhtOff, b.pexOff
+	dhtOff, pexOff, lsdOff := b.dhtOff, b.pexOff, b.lsdOff
 	b.mu.Unlock()
 
 	out := make([]Tracker, 0, len(tiers)+3)
@@ -237,7 +240,7 @@ func (b *BuiltinTorrent) Trackers(ctx context.Context, id string) ([]Tracker, er
 	}
 	dhtSt, dhtMsg := fixedState(dhtOff)
 	pexSt, pexMsg := fixedState(pexOff)
-	lsdSt, lsdMsg := fixedState(true)
+	lsdSt, lsdMsg := fixedState(lsdOff)
 	out = append(out,
 		Tracker{URL: "DHT", Tier: -1, Status: dhtSt, Message: dhtMsg, Fixed: true},
 		Tracker{URL: "PeX", Tier: -1, Status: pexSt, Message: pexMsg, Fixed: true},
@@ -484,13 +487,18 @@ func (b *BuiltinTorrent) AddTorrents(ctx context.Context, batch AddBatch) (AddOu
 				continue
 			}
 			out.Dropped += dropped
-			h, _ := magnetHash(clean)
+			norm, h, ok := normalizeMagnetURI(clean)
+			if !ok {
+				out.Bad = append(out.Bad, "a magnet link")
+				out.Failed++
+				continue
+			}
 			if have[h] || seen[h] {
 				out.Duplicates++
 				continue
 			}
 			seen[h] = true
-			reqs = append(reqs, AddRequest{URL: clean, InfoHash: h, Category: cat, SavePath: batch.SavePath, Stopped: batch.Paused, AllowLocal: batch.AllowLocal})
+			reqs = append(reqs, AddRequest{URL: norm, InfoHash: h, Category: cat, SavePath: batch.SavePath, Stopped: batch.Paused, AllowLocal: batch.AllowLocal})
 		case isHex(low, 40):
 			if have[low] || seen[low] {
 				out.Duplicates++

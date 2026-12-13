@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base32"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -246,7 +248,7 @@ func TestBuiltinLoopbackDownloadAndRestartPersistence(t *testing.T) {
 	}
 
 	// Verify no state files were written inside the download save directory.
-	for _, forbidden := range []string{"state.json", "completion.db", "metainfo"} {
+	for _, forbidden := range []string{"state.json", "completion.db", ".torrent.bolt.db", "metainfo", "dht_nodes.json"} {
 		if _, err := os.Stat(filepath.Join(leechSave, forbidden)); err == nil {
 			t.Fatalf("state file %s leaked into SaveDir", forbidden)
 		}
@@ -581,5 +583,92 @@ func TestBuiltinSaveDirValidationAndSettings(t *testing.T) {
 	ro := readOnly(&BuiltinTorrent{})
 	if shapeOf(ro) != shapeOf(&BuiltinTorrent{}) {
 		t.Errorf("readOnlyWrap shape mismatch for BuiltinTorrent")
+	}
+}
+
+func TestBuiltinMagnetBase32AndStoppedMetadata(t *testing.T) {
+	ctx := context.Background()
+	_, trackerURL := startFakeTracker(t)
+
+	cfgDir := t.TempDir()
+	seedSave := t.TempDir()
+	leechSave := t.TempDir()
+
+	raw, hash, digests := makeTestTorrent(t, filepath.Join(seedSave, "holyarrs"), "Base32.Stopped.Show", trackerURL, false)
+	hashBytes, err := hex.DecodeString(hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b32 := base32.StdEncoding.EncodeToString(hashBytes)
+	rawMagnet := fmt.Sprintf("magnet:?xt=urn:btih:%s&dn=Base32.Stopped.Show&tr=%s", b32, trackerURL)
+	// safeMagnet lowercases xt=, reproducing what grab_send does before Add.
+	cleanedMagnet, _, err := safeMagnet(rawMagnet, true)
+	if err != nil {
+		t.Fatalf("safeMagnet: %v", err)
+	}
+
+	seeder := newLoopbackBuiltin(t, seedSave, filepath.Join(cfgDir, "s"), cfgDir)
+	defer func() { _ = seeder.Close() }()
+	leecher := newLoopbackBuiltin(t, leechSave, filepath.Join(cfgDir, "l"), cfgDir)
+	defer func() { _ = leecher.Close() }()
+
+	if _, err := seeder.Add(ctx, AddRequest{File: raw, Category: "holyarrs", AllowLocal: true}); err != nil {
+		t.Fatalf("seeder Add: %v", err)
+	}
+	builtinWaitUntil(t, 10*time.Second, func() bool {
+		j, err := seeder.Get(ctx, hash)
+		return err == nil && j.State == StateFinished
+	}, "seeder ready")
+
+	// Add the lowercased base32 magnet STOPPED (as season-pack windowing does).
+	gotHash, err := leecher.Add(ctx, AddRequest{URL: cleanedMagnet, Category: "holyarrs", Stopped: true, AllowLocal: true})
+	if err != nil || gotHash != hash {
+		t.Fatalf("stopped base32 magnet Add: %q %v", gotHash, err)
+	}
+	_ = leecher.AddPeerAddr(hash, fmt.Sprintf("127.0.0.1:%d", seeder.ListenPort()))
+
+	// Metadata must arrive even while Stopped, without downloading payload bytes.
+	builtinWaitUntil(t, 10*time.Second, func() bool {
+		fs, err := leecher.TorrentFiles(ctx, hash)
+		return err == nil && len(fs) == 2
+	}, "stopped magnet metadata")
+
+	jPaused, err := leecher.Get(ctx, hash)
+	if err != nil {
+		t.Fatalf("Get paused: %v", err)
+	}
+	if jPaused.State != StatePaused || jPaused.Progress != 0 {
+		t.Fatalf("expected paused with 0 progress after metadata, got %+v", jPaused)
+	}
+
+	// Clearing speed limits to 0 must keep a non-zero burst on the limiters.
+	if err := leecher.SetSpeedLimit(ctx, 128<<10, 128<<10); err != nil {
+		t.Fatalf("SetSpeedLimit set: %v", err)
+	}
+	if err := leecher.SetSpeedLimit(ctx, 0, 0); err != nil {
+		t.Fatalf("SetSpeedLimit clear: %v", err)
+	}
+	if leecher.downLimiter.Burst() <= 0 || leecher.upLimiter.Burst() <= 0 {
+		t.Fatalf("clearing speed limit zeroed burst: down=%d up=%d", leecher.downLimiter.Burst(), leecher.upLimiter.Burst())
+	}
+
+	// Resuming must finish the download cleanly.
+	if err := leecher.ResumeItem(ctx, hash); err != nil {
+		t.Fatalf("ResumeItem: %v", err)
+	}
+	_ = leecher.AddPeerAddr(hash, fmt.Sprintf("127.0.0.1:%d", seeder.ListenPort()))
+	builtinWaitUntil(t, 15*time.Second, func() bool {
+		j, err := leecher.Get(ctx, hash)
+		return err == nil && j.State == StateFinished && j.Progress == 1
+	}, "resumed base32 magnet download")
+
+	for fn, wantSum := range digests {
+		gotBytes, err := os.ReadFile(filepath.Join(leechSave, "holyarrs", "Base32.Stopped.Show", fn))
+		if err != nil {
+			t.Fatalf("read file %s: %v", fn, err)
+		}
+		if sha256.Sum256(gotBytes) != wantSum {
+			t.Fatalf("digest mismatch for %s", fn)
+		}
 	}
 }

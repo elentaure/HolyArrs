@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,6 +22,7 @@ import (
 	"github.com/anacrolix/torrent/storage"
 	"golang.org/x/time/rate"
 
+	dht "github.com/anacrolix/dht/v2"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
@@ -52,6 +55,7 @@ type BuiltinOptions struct {
 	// Network switches, mainly for deterministic loopback tests.
 	DisableDHT              bool
 	DisablePEX              bool
+	DisableLSD              bool
 	DisableUTP              bool
 	DisableIPv6             bool
 	NoDefaultPortForwarding bool
@@ -68,12 +72,14 @@ type BuiltinTorrent struct {
 	allowLocal bool
 	dhtOff     bool
 	pexOff     bool
+	lsdOff     bool
 	sessionID  string
 
-	cl          *torrent.Client
-	completion  storage.PieceCompletion
-	downLimiter *rate.Limiter
-	upLimiter   *rate.Limiter
+	cl             *torrent.Client
+	defaultStorage storage.ClientImplCloser
+	completion     storage.PieceCompletion
+	downLimiter    *rate.Limiter
+	upLimiter      *rate.Limiter
 
 	mu          sync.Mutex
 	entries     map[string]*builtinEntry
@@ -127,6 +133,7 @@ func NewBuiltinTorrent(opts BuiltinOptions) (*BuiltinTorrent, error) {
 		return nil, fmt.Errorf("built-in torrent completion store: %w", err)
 	}
 
+	lsdOff := opts.DisableLSD || opts.DisableDHT
 	b := &BuiltinTorrent{
 		saveDir:     saveDir,
 		stateDir:    stateDir,
@@ -137,6 +144,7 @@ func NewBuiltinTorrent(opts BuiltinOptions) (*BuiltinTorrent, error) {
 		allowLocal:  opts.AllowLocal,
 		dhtOff:      opts.DisableDHT,
 		pexOff:      opts.DisablePEX,
+		lsdOff:      lsdOff,
 		sessionID:   randomSessionID(),
 		completion:  completion,
 		downLimiter: newLimiter(opts.LimitDown),
@@ -162,8 +170,12 @@ func NewBuiltinTorrent(opts BuiltinOptions) (*BuiltinTorrent, error) {
 		}
 	}
 
+	defaultStore := b.newStorage(saveDir)
+	b.defaultStorage = defaultStore
+
 	cfg := torrent.NewDefaultClientConfig()
 	cfg.DataDir = saveDir
+	cfg.DefaultStorage = defaultStore
 	cfg.Seed = true
 	cfg.ListenPort = opts.ListenPort
 	if opts.ListenHost != "" {
@@ -175,24 +187,47 @@ func NewBuiltinTorrent(opts BuiltinOptions) (*BuiltinTorrent, error) {
 	cfg.DisableUTP = opts.DisableUTP
 	cfg.DisableIPv6 = opts.DisableIPv6
 	cfg.DisableWebtorrent = true
-	cfg.NoDefaultPortForwarding = true
+	cfg.NoDefaultPortForwarding = opts.NoDefaultPortForwarding
+	if !lsdOff {
+		cfg.LocalServiceDiscovery = &torrent.LocalServiceDiscoveryConfig{}
+	}
 	cfg.DownloadRateLimiter = b.downLimiter
 	cfg.UploadRateLimiter = b.upLimiter
+	cfg.FailedAnnounceMinInterval = 15 * time.Second
+	cfg.MetainfoSourcesTimeout = 15 * time.Second
 	cfg.ExtendedHandshakeClientVersion = "HolyArrs/" + builtinVersion
 	cfg.HTTPUserAgent = "HolyArrs/" + builtinVersion
-	cfg.Slogger = slog.New(slog.NewTextHandler(io.Discard, nil))
-	if opts.AllowLocal {
-		cfg.HTTPDialContext = policyDial(outbound.NotMetadata)
-	} else {
-		cfg.HTTPDialContext = policyDial(outbound.PublicOnly)
+	cfg.Slogger = slog.New(slog.NewTextHandler(log.Writer(), &slog.HandlerOptions{Level: slog.LevelWarn}))
+	// Match DHT bootstrap node address families to each UDP socket so IPv4
+	// DHT does not waste queries on IPv6 bootstrap addresses and vice versa.
+	cfg.DhtStartingNodes = func(network string) dht.StartingNodesGetter {
+		return func() ([]dht.Addr, error) {
+			addrs, err := dht.GlobalBootstrapAddrs(network)
+			if err != nil {
+				return nil, err
+			}
+			return filterDHTAddrsByNetwork(network, addrs), nil
+		}
 	}
+	var dial func(context.Context, string, string) (net.Conn, error)
+	if opts.AllowLocal {
+		dial = policyDial(outbound.NotMetadata)
+	} else {
+		dial = policyDial(outbound.PublicOnly)
+	}
+	cfg.HTTPDialContext = dial
+	cfg.TrackerDialContext = dial
 
 	cl, err := torrent.NewClient(cfg)
 	if err != nil {
+		_ = defaultStore.Close()
 		_ = completion.Close()
 		return nil, fmt.Errorf("starting built-in torrent engine: %w", err)
 	}
 	b.cl = cl
+	if !opts.DisableDHT {
+		b.loadDHTNodes()
+	}
 
 	for _, saved := range st.Torrents {
 		if saved == nil || !releasename.ValidInfoHash(strings.ToLower(saved.Hash)) {
@@ -244,10 +279,18 @@ func (b *BuiltinTorrent) Close() error {
 		errs = append(errs, saveErr)
 	}
 	if b.cl != nil {
+		if !b.dhtOff {
+			b.saveDHTNodes()
+		}
 		errs = append(errs, b.cl.Close()...)
 	}
 	for _, st := range stores {
 		if err := st.Close(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if b.defaultStorage != nil {
+		if err := b.defaultStorage.Close(); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -345,15 +388,19 @@ func (b *BuiltinTorrent) Add(ctx context.Context, req AddRequest) (string, error
 			return "", err
 		}
 		hash, rawTorrent, isPrivate = h, raw, torrentPrivate(raw)
-	} else if h, ok := magnetHash(req.URL); ok {
+	} else if normMagnet, h, ok := normalizeMagnetURI(req.URL); ok {
 		if expected != "" && expected != h {
 			return "", errors.New("the magnet and the expected info hash do not match")
 		}
-		clean := req.URL
+		clean := normMagnet
 		if !req.AllowLocal && !b.allowLocal {
 			var err error
 			if clean, _, err = safeMagnet(req.URL, false); err != nil {
 				return "", err
+			}
+			// safeMagnet lowercases xt=, which breaks base32 in TorrentSpecFromMagnetUri.
+			if normalized, _, ok := normalizeMagnetURI(clean); ok {
+				clean = normalized
 			}
 		}
 		var err error

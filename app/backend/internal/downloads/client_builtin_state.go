@@ -2,14 +2,19 @@ package downloads
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
+	dht "github.com/anacrolix/dht/v2"
+	"github.com/anacrolix/dht/v2/krpc"
 	"github.com/anacrolix/torrent"
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/anacrolix/torrent/storage"
@@ -23,10 +28,12 @@ var ErrBuiltinDir = errors.New("give the built-in torrent engine a writable full
 
 const (
 	builtinStateFile      = "state.json"
+	builtinDHTNodesFile   = "dht_nodes.json"
 	builtinMetainfoFolder = "metainfo"
 	builtinFlushEvery     = 30 * time.Second
 	builtinDefaultConns   = 55
 	builtinMinBurst       = 64 << 10
+	builtinDefaultBurst   = 1 << 20
 )
 
 type builtinState struct {
@@ -318,6 +325,9 @@ func (b *BuiltinTorrent) tick(now time.Time) {
 	}
 	if b.dirty && now.Sub(b.lastFlush) >= builtinFlushEvery {
 		_ = b.saveStateLocked()
+		if !b.dhtOff {
+			b.saveDHTNodes()
+		}
 	}
 }
 
@@ -385,7 +395,7 @@ func applyRateLimit(lim *rate.Limiter, bytesPerSec int64) {
 	}
 	if bytesPerSec <= 0 {
 		lim.SetLimit(rate.Inf)
-		lim.SetBurst(0)
+		lim.SetBurst(builtinDefaultBurst)
 		return
 	}
 	burst := max(int(bytesPerSec), builtinMinBurst)
@@ -394,9 +404,123 @@ func applyRateLimit(lim *rate.Limiter, bytesPerSec int64) {
 }
 
 func newLimiter(bytesPerSec int64) *rate.Limiter {
-	lim := rate.NewLimiter(rate.Inf, 0)
+	lim := rate.NewLimiter(rate.Inf, builtinDefaultBurst)
 	applyRateLimit(lim, bytesPerSec)
 	return lim
+}
+
+// filterDHTAddrsByNetwork keeps only bootstrap addresses matching the UDP socket family.
+func filterDHTAddrsByNetwork(network string, addrs []dht.Addr) []dht.Addr {
+	wantV4 := strings.HasSuffix(network, "4")
+	wantV6 := strings.HasSuffix(network, "6")
+	if !wantV4 && !wantV6 {
+		return addrs
+	}
+	out := make([]dht.Addr, 0, len(addrs))
+	for _, a := range addrs {
+		ip := a.IP()
+		if ip == nil {
+			continue
+		}
+		isV4 := ip.To4() != nil
+		if (wantV4 && isV4) || (wantV6 && !isV4) {
+			out = append(out, a)
+		}
+	}
+	if len(out) == 0 {
+		return addrs
+	}
+	return out
+}
+
+// saveDHTNodes writes current DHT routing table nodes so restarts bootstrap warm.
+func (b *BuiltinTorrent) saveDHTNodes() {
+	if b.cl == nil {
+		return
+	}
+	seen := map[string]bool{}
+	var encoded []string
+	for _, ds := range b.cl.DhtServers() {
+		w, ok := ds.(torrent.AnacrolixDhtServerWrapper)
+		if !ok || w.Server == nil {
+			continue
+		}
+		for _, ni := range w.Server.Nodes() {
+			if ni.Addr.IP == nil || ni.Addr.Port <= 0 {
+				continue
+			}
+			line := hex.EncodeToString(ni.ID[:]) + "@" + net.JoinHostPort(ni.Addr.IP.String(), strconv.Itoa(ni.Addr.Port))
+			if seen[line] {
+				continue
+			}
+			seen[line] = true
+			encoded = append(encoded, line)
+			if len(encoded) >= 256 {
+				break
+			}
+		}
+	}
+	if len(encoded) == 0 {
+		return
+	}
+	raw, err := json.Marshal(encoded)
+	if err != nil {
+		return
+	}
+	dst := filepath.Join(b.stateDir, builtinDHTNodesFile)
+	tmp := dst + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0o640); err == nil {
+		_ = os.Rename(tmp, dst)
+	}
+}
+
+// loadDHTNodes seeds each DHT server with nodes saved from previous runs.
+func (b *BuiltinTorrent) loadDHTNodes() {
+	if b.cl == nil {
+		return
+	}
+	raw, err := os.ReadFile(filepath.Join(b.stateDir, builtinDHTNodesFile))
+	if err != nil {
+		return
+	}
+	var encoded []string
+	if json.Unmarshal(raw, &encoded) != nil {
+		return
+	}
+	for _, line := range encoded {
+		idHex, hostPort, ok := strings.Cut(line, "@")
+		if !ok {
+			continue
+		}
+		idBytes, err := hex.DecodeString(idHex)
+		if err != nil || len(idBytes) != 20 {
+			continue
+		}
+		host, portStr, err := net.SplitHostPort(hostPort)
+		if err != nil {
+			continue
+		}
+		ip := net.ParseIP(host)
+		port, err := strconv.Atoi(portStr)
+		if ip == nil || err != nil || port <= 0 || port > 65535 {
+			continue
+		}
+		var ni krpc.NodeInfo
+		copy(ni.ID[:], idBytes)
+		ni.Addr = krpc.NodeAddr{IP: ip, Port: port}
+		isV4 := ip.To4() != nil
+		for _, ds := range b.cl.DhtServers() {
+			addr := ds.Addr()
+			if addr == nil {
+				continue
+			}
+			ua, ok := addr.(*net.UDPAddr)
+			if ok && (ua.IP.To4() != nil) != isV4 {
+				continue
+			}
+			_ = ds.AddNode(ni)
+		}
+	}
 }
 
 func loadMetainfoBytes(raw []byte) (*metainfo.MetaInfo, error) {
