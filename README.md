@@ -52,6 +52,66 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/hero-dark.webp"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/hero-light.webp" width="100%" alt="HolyArrs Explore: hover a title and the trailer plays" /></picture>
 </p>
 
+<a id="built-in-torrent"></a>
+
+## Built-in BitTorrent engine (this fork)
+
+This fork adds an embedded pure-Go BitTorrent engine (`CGO_ENABLED=0`) so HolyArrs can download and seed torrents directly without an external torrent app.
+
+### Install with Docker
+
+```sh
+git clone -b built-in-torrent-engine https://github.com/elentaure/HolyArrs.git
+cd HolyArrs
+docker build -f deploy/Dockerfile -t holyarrs:builtin .
+```
+
+Run it with `/config` (database + torrent state) and a separate writable volume for downloads and your library (sharing one parent mount like `/data` enables instant hardlinks):
+
+```yaml
+name: holyarrs
+services:
+  holyarrs:
+    image: holyarrs:builtin
+    container_name: holyarrs
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Madrid
+    volumes:
+      - /your/local/path/config:/config
+      - /path/to/data:/data
+    ports:
+      - 6262:6262
+    restart: unless-stopped
+```
+
+*(Use `network_mode: host` if you want incoming BitTorrent peer connections on the engine's dynamically bound TCP/uTP port.)*
+
+### Or build a single static binary
+
+Requires Node 22+ and Go 1.27.4+:
+
+```sh
+git clone -b built-in-torrent-engine https://github.com/elentaure/HolyArrs.git
+cd HolyArrs
+make build
+./bin/holyarrs -config /path/to/config
+```
+
+### Set up the built-in engine
+
+1. Open `http://your-server:6262` and go to **Settings > Downloaders > Add a Downloader** (or pick **Built-in** in first-run setup).
+2. Choose **Built-in** under **Torrents**.
+3. Enter a **Save folder**: a full writable path outside `/config` (for example `/data/downloads`). No username or password is needed.
+4. Click **Save**, then **Test** (shows **Working** / `Built-in v1.0.0`).
+
+Details:
+- Torrents download into `<save folder>/<category>/` (for example `/data/downloads/holyarrs/`).
+- State, piece completion, and `.torrent` snapshots persist in `<config>/builtin-torrent/d-<id>/` and never write state files into the download folder.
+- Private torrents (`private=1`) automatically disable DHT, PeX, and LSD and send `started`, `completed`, and `stopped` tracker announces.
+- File priorities, global and per-torrent speed limits, ratio/seeding-time goals (**After seeding**), and safe file deletion all work out of the box. See [Downloaders](docs/downloads/downloaders.md#built-in-torrent-engine) for full details.
+
 <a id="quick-start"></a>
 
 ## 🚀 Running in two minutes
@@ -148,7 +208,7 @@ Someone asks for a title. HolyArrs searches your Sources, picks the best release
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Downloaders: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Media servers: Plex, Jellyfin, Emby." /></picture>
 
-- **Downloaders:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
+- **Downloaders:** Built-in (torrents), qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
 - **Media servers:** Plex, Jellyfin, Emby
 - **Sources:** any Torznab or Newznab indexer, or Prowlarr or Jackett
 - **Imports your setup from:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
