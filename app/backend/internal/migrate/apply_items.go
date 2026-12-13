@@ -293,7 +293,7 @@ func (r *run) subtitles(it Item) (string, string) {
 	}
 	var wants []subtitles.Want
 	for _, w := range sp.Languages {
-		wants = append(wants, subtitles.Want{Language: w.Language, HearingImpaired: w.HearingImpaired, Forced: w.Forced})
+		wants = append(wants, subtitles.Want{Language: w.Language, HearingImpaired: w.HearingImpaired, Forced: w.Forced, Audio: w.Audio})
 	}
 	old, kind, already, done := cur.Languages, "subtitle_languages", "these are already the default languages", "default languages: "
 	if sp.Shows {

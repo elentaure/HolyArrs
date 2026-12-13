@@ -195,9 +195,11 @@ test('Movie page: its own languages, every result with score and reasons, Choose
 	await card.getByRole('button', { name: 'Take Spanish off' }).click();
 	await card.getByRole('button', { name: 'Add a language' }).click();
 	await card.locator('select[id$="-lang-1"]').selectOption('fr');
+	// French only without French audio: this file's audio is unread, so it stays wanted.
+	await card.locator('select[id$="-audio-1"]').selectOption({ label: 'Only without French audio' });
 	await card.getByRole('button', { name: 'Save languages' }).click();
 	await expect(page.getByText('Subtitle languages saved')).toBeVisible();
-	await expect(card.getByTestId('subtitle-wish')).toContainText('English · French · set for this movie');
+	await expect(card.getByTestId('subtitle-wish')).toContainText('English · French, only without French audio · set for this movie');
 	await expect(card.getByTestId('subtitle-missing')).toContainText('French');
 
 	// Choose a subtitle by hand: every result with its score and reasons.

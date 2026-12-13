@@ -251,6 +251,10 @@ type SubtitleProfile struct {
 type SubtitleLanguage struct {
 	Language string `json:"language"`
 	Forced   bool   `json:"forced"`
+	// Bazarr's audio conditions: search only without, or only with, the
+	// language among the audio tracks.
+	AudioExclude bool `json:"audio_exclude,omitempty"`
+	AudioOnly    bool `json:"audio_only_include,omitempty"`
 	HI       bool   `json:"hi"`
 }
 

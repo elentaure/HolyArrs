@@ -24,7 +24,8 @@
 
 <ul class="wants" data-testid="wish-editor">
 	{#each wants as w, i (i)}
-		<li class="want" class:tr={translate} data-testid="wish-row">
+		{@const name = langName(w.language, langs) || t('subtitles.wants.thisLanguage')}
+		<li class="want" data-testid="wish-row">
 			<div class="field">
 				<label for="{id}-lang-{i}">{t('subtitles.wants.language')}</label>
 				<select id="{id}-lang-{i}" class="input" bind:value={w.language}>
@@ -36,6 +37,14 @@
 				<label for="{id}-hi-{i}">{t('subtitles.wants.hi')}</label>
 				<select id="{id}-hi-{i}" class="input" bind:value={w.hearing_impaired}>
 					{#each Object.entries(hiWords) as [k, v] (k)}<option value={k as HI}>{v}</option>{/each}
+				</select>
+			</div>
+			<div class="field audio">
+				<label for="{id}-audio-{i}">{t('subtitles.wants.audio')}</label>
+				<select id="{id}-audio-{i}" class="input" bind:value={() => w.audio ?? '', (v) => (w.audio = v || undefined)} data-testid="wish-audio">
+					<option value="">{t('subtitles.wants.audioAlways')}</option>
+					<option value="missing">{t('subtitles.wants.audioMissing', { name })}</option>
+					<option value="present">{t('subtitles.wants.audioPresent', { name })}</option>
 				</select>
 			</div>
 			{#if translate}
@@ -51,7 +60,7 @@
 				<input type="checkbox" bind:checked={w.forced} />
 				<span>{t('subtitles.wants.forced')}</span>
 			</label>
-			<IconButton icon="x" variant="tinted" tooltip={false} onclick={() => remove(i)} label={t('subtitles.wants.takeOff', { name: langName(w.language, langs) || t('subtitles.wants.thisLanguage') })} />
+			<IconButton icon="x" variant="tinted" tooltip={false} onclick={() => remove(i)} label={t('subtitles.wants.takeOff', { name })} />
 		</li>
 	{:else}
 		<li class="none">{t('subtitles.wants.empty')}</li>
@@ -80,8 +89,15 @@
 		border-radius: var(--r-card);
 		background: var(--surface-2);
 	}
-	.want.tr {
-		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) auto auto;
+	/* The audio condition gets a second line under the first two pickers, so its words fit;
+	   Translate from sits beside it. */
+	.want .field.audio {
+		grid-row: 2;
+		grid-column: 1 / 3;
+	}
+	.want .field.audio + .field {
+		grid-row: 2;
+		grid-column: 3 / -1;
 	}
 	.wants { padding: 0; list-style: none; }
 	/* Label above its picker: the settings pages' label-left field rows would squeeze a row of three to one letter wide. */
@@ -104,12 +120,14 @@
 		margin-top: var(--s-3);
 	}
 	@media (max-width: 600px) {
-		.want,
-		.want.tr {
+		.want {
 			grid-template-columns: 1fr auto;
 			padding: var(--s-3);
 		}
-		.want .field {
+		.want .field,
+		.want .field.audio,
+		.want .field.audio + .field {
+			grid-row: auto;
 			grid-column: 1 / -1;
 		}
 		.want :global(.input),

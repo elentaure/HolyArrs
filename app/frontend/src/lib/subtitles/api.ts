@@ -9,6 +9,8 @@ export interface Want {
 	forced: boolean;
 	// When nothing is found, translate one from this language with the owner's translator.
 	translate_from?: string;
+	// Search only for files without, or only with, audio in this language. Left out: always.
+	audio?: 'missing' | 'present';
 }
 
 export interface Language {
@@ -285,6 +287,8 @@ export function wantLabel(w: Want, langs: Language[]): string {
 	if (w.hearing_impaired === 'hi') parts.push(t('subtitles.want.hiOnly'));
 	if (w.hearing_impaired === 'either') parts.push(t('subtitles.want.either'));
 	if (w.forced) parts.push(t('subtitles.want.forcedOnly'));
+	if (w.audio === 'missing') parts.push(t('subtitles.want.audioMissing', { name: parts[0] }));
+	if (w.audio === 'present') parts.push(t('subtitles.want.audioPresent', { name: parts[0] }));
 	return parts.join(', ');
 }
 

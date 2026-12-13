@@ -13,7 +13,7 @@ Only staff see subtitles. Changing settings needs the **Change settings** permis
 
 1. Open **Settings > Subtitles**.
 2. Under the default languages, add each language you want, such as English and Spanish.
-3. For each language, set **Hearing-impaired** and **Forced only** (see [Languages](#languages)).
+3. For each language, set **Subtitle type**, **Search for it** and **Only foreign-language parts** (see [Languages](#languages)).
 4. To use other languages for shows, tick **Use other languages for shows** and set them under **Shows**. The first list is then for movies only. An empty list means no subtitles for shows.
 5. Click **Save**. You should see **Library > Missing subtitles** fill in. HolyArrs reads every file you have and asks no site.
 6. Click **Add a Subtitle site**, pick the site, fill in **Your account** if it asks, and save. You should see the result of a test search right away.
@@ -58,9 +58,12 @@ Each subtitle shows its language, kind (normal, hearing-impaired or forced), sou
 |---|---|
 | **Hearing-impaired** | Normal (a hearing-impaired subtitle also counts), Hearing-impaired only (waits for one with sound descriptions), or Either. |
 | **Forced only** | Only the lines for foreign speech and signs. |
+| **Search for it** | Always (the default), Only without audio in this language, or Only with audio in this language. Judged file by file, so episodes of one show can differ. |
 | **Translate from** | Shows once a translator is set up. When no subtitle in this language is found, your translator makes one from this language. |
 
 Up to 10 languages. A language can appear twice only if one is full and the other forced only. With no languages set, HolyArrs looks for nothing.
+
+For **Search for it**, HolyArrs goes by the audio tracks it read from the file, never by the file name or the Version. If it could not read them, the language stays wanted. **Choose a subtitle** still lists every language, so you can save one by hand. Audio tracks rarely name a region, so Portuguese audio counts for Portuguese (Brazil) too. An import from Bazarr brings its **Search only when** choices with it.
 
 ### Where subtitles are saved
 

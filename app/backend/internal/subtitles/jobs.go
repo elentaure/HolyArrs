@@ -153,7 +153,8 @@ func (s *Service) dueFiles(ctx context.Context, batch int) ([]int64, error) {
 func (s *Service) staleFiles(ctx context.Context, limit int, out []int64, seen map[int64]bool) ([]int64, error) {
 	db := s.Store.Read()
 	// Files never looked at, or looked at under another wish.
-	rows, err := db.QueryContext(ctx, `SELECT DISTINCT f.id, i.title_id, f.version_id, i.id, l.wish FROM files f
+	rows, err := db.QueryContext(ctx, `SELECT DISTINCT f.id, i.title_id, f.version_id, i.id, l.wish,
+		json_extract(f.media_info, '$.audio_languages'), json_extract(f.media_info, '$.audio_unknown') FROM files f
 		JOIN slots s ON s.file_id = f.id JOIN items i ON i.id = s.item_id
 		JOIN titles t ON t.id = i.title_id LEFT JOIN subtitle_looks l ON l.file_id = f.id
 		WHERE f.role = 'main' AND f.state = 'present' AND t.state != 'removed' AND i.kind IN ('movie', 'episode') ORDER BY l.looked_at IS NOT NULL, l.looked_at, f.id`)
@@ -162,12 +163,13 @@ func (s *Service) staleFiles(ctx context.Context, limit int, out []int64, seen m
 	}
 	type cand struct {
 		file, title, version, item int64
-		wish                       sql.NullString
+		wish, audio                sql.NullString
+		unknown                    sql.NullBool
 	}
 	var cs []cand
 	for rows.Next() {
 		var c cand
-		if rows.Scan(&c.file, &c.title, &c.version, &c.item, &c.wish) == nil {
+		if rows.Scan(&c.file, &c.title, &c.version, &c.item, &c.wish, &c.audio, &c.unknown) == nil {
 			cs = append(cs, c)
 		}
 	}
@@ -184,8 +186,13 @@ func (s *Service) staleFiles(ctx context.Context, limit int, out []int64, seen m
 		if err != nil || len(w.Wants) == 0 {
 			continue
 		}
-		b, _ := json.Marshal(w.Wants)
-		if c.wish.Valid && c.wish.String == string(b) {
+		var list []any
+		_ = json.Unmarshal([]byte(c.audio.String), &list)
+		info := map[string]any{"audio_languages": list}
+		if c.unknown.Valid {
+			info["audio_unknown"] = c.unknown.Bool
+		}
+		if c.wish.Valid && c.wish.String == lookKey(w.Wants, audioOf(info)) {
 			continue
 		}
 		seen[c.file] = true

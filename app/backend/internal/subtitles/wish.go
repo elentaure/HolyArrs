@@ -30,6 +30,9 @@ type Want struct {
 	// TranslateFrom names the language a missing subtitle may be translated
 	// from with the owner's translator, such as en. Empty: never translated.
 	TranslateFrom string `json:"translate_from,omitempty"`
+	// Audio limits the want to Files whose audio tracks lack the language
+	// (missing) or have it (present). Empty: always.
+	Audio string `json:"audio,omitempty"`
 }
 
 // Errors a wish can be refused with.
@@ -60,6 +63,13 @@ func CleanWants(ws []Want) ([]Want, error) {
 		case HINormal, HIOnly, HIEither:
 		default:
 			return nil, fmt.Errorf("hearing_impaired must be %s, %s or %s", HINormal, HIOnly, HIEither)
+		}
+		switch w.Audio {
+		case "always":
+			w.Audio = ""
+		case "", AudioMissing, AudioPresent:
+		default:
+			return nil, fmt.Errorf("audio must be always, %s or %s", AudioMissing, AudioPresent)
 		}
 		if w.TranslateFrom != "" {
 			from := NormLanguage(w.TranslateFrom)

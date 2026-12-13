@@ -4,6 +4,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 )
 
 // subtitleSiteKinds maps their subtitle site names to ours.
@@ -23,7 +25,14 @@ func profileWants(p SubtitleProfile) []SubtitleWant {
 			if l.HI {
 				hi = "hi"
 			}
-			wants = append(wants, SubtitleWant{Language: code, HearingImpaired: hi, Forced: l.Forced})
+			audio := ""
+			switch {
+			case l.AudioExclude:
+				audio = subtitles.AudioMissing
+			case l.AudioOnly:
+				audio = subtitles.AudioPresent
+			}
+			wants = append(wants, SubtitleWant{Language: code, HearingImpaired: hi, Forced: l.Forced, Audio: audio})
 		}
 	}
 	return wants

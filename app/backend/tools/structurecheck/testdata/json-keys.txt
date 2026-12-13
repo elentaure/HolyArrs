@@ -262,7 +262,9 @@ attributes
 attribution
 audio
 audio_channels
+audio_exclude
 audio_languages
+audio_only_include
 audio_tracks
 audio_unknown
 authToken

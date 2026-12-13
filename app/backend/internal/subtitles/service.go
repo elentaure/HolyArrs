@@ -396,8 +396,8 @@ func (s *Service) look(ctx context.Context, fc *fileCtx, by domain.Actor) (Statu
 		return st, err
 	}
 	st.Haves = append(append(st.Haves, inside...), beside...)
-	st.Missing = Missing(wish.Wants, st.Haves)
-	wishJSON, _ := json.Marshal(wish.Wants)
+	st.Missing = Missing(judged(fc.video(), fc.file.MediaInfo, wish.Wants).wanted(wish.Wants), st.Haves)
+	key := lookKey(wish.Wants, audioOf(fc.file.MediaInfo))
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
 		if !same { // otherwise the recorded built-in rows stay
 			if _, err := tx.ExecContext(ctx, "DELETE FROM subtitles WHERE file_id = ? AND place = 'built_in'", fc.file.ID); err != nil {
@@ -473,7 +473,7 @@ func (s *Service) look(ctx context.Context, fc *fileCtx, by domain.Actor) (Statu
 			ON CONFLICT (file_id) DO UPDATE SET looked_at = excluded.looked_at, wish = excluded.wish,
 				video_hash = CASE WHEN video_size IS excluded.video_size AND video_modified IS excluded.video_modified THEN video_hash END,
 				video_size = excluded.video_size, video_modified = excluded.video_modified, video_read = excluded.video_read`,
-			fc.file.ID, database.FormatTime(now()), string(wishJSON), size, mod, read)
+			fc.file.ID, database.FormatTime(now()), key, size, mod, read)
 		return err
 	})
 	sort.SliceStable(st.Haves, func(i, j int) bool { return st.Haves[i].Language < st.Haves[j].Language })

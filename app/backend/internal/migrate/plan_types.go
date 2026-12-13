@@ -484,6 +484,7 @@ type SubtitleWant struct {
 	Language        string `json:"language"`
 	HearingImpaired string `json:"hearing_impaired"`
 	Forced          bool   `json:"forced"`
+	Audio           string `json:"audio,omitempty"`
 }
 
 // PersonPlan is one person from Seerr or Overseerr.

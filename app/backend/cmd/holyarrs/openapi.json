@@ -7155,6 +7155,15 @@
       },
       "SubtitleWant": {
         "properties": {
+          "audio": {
+            "description": "When the language is wanted, judged per file by the audio tracks read from it: left out or always, missing (only without audio in this language) or present (only with it). Audio that could not be read keeps the language wanted.",
+            "enum": [
+              "always",
+              "missing",
+              "present"
+            ],
+            "type": "string"
+          },
           "forced": {
             "type": "boolean"
           },
