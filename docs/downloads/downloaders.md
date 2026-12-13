@@ -1,39 +1,49 @@
 ---
 title: Downloaders
-description: Connect qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd or NZBGet so HolyArrs can send Releases and import the finished files.
+description: Use the built-in torrent engine or connect qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd or NZBGet so HolyArrs can send Releases and import the finished files.
 level: Setup
 sidebar: { order: 2 }
 ---
 
-Connect your download app so HolyArrs can send it Releases and import what finishes.
-
-HolyArrs does not download by itself. It hands each Release to a Downloader, follows it, and imports the files.
+Use the built-in torrent engine or connect an external download app so HolyArrs can send Releases and import what finishes.
 
 | Kind | Apps |
 |---|---|
-| Torrent | qBittorrent, Transmission 4 or newer, Deluge, rTorrent (with or without ruTorrent), aria2 |
+| Torrent | Built-in, qBittorrent, Transmission 4 or newer, Deluge, rTorrent (with or without ruTorrent), aria2 |
 | Usenet | SABnzbd, NZBGet |
 
 ## Before you start
 
 - You are the owner or an admin.
-- Your download app is running and you can open its web page.
+- For **Built-in**, pick a writable download folder on the same machine or container, outside HolyArrs' config folder.
+- For an external app, it is running and you can open its web page.
 
 ## Add a Downloader
 
 1. Open **Settings > Downloaders**.
 2. Press **Add a Downloader**.
-3. Under **Which app**, pick your app.
+3. Under **Which app**, pick **Built-in** or your external app.
 4. Type a **Name**.
-5. Type the **Address**, the app's web page, such as `http://192.168.1.10:8090`. For rTorrent, see [rTorrent address](#rtorrent-address). For aria2, see [aria2 address](#aria2-address).
-6. Fill in the sign-in. See [Sign-in for each app](#sign-in-for-each-app).
+5. For **Built-in**, type the **Save folder** (a full writable path outside `/config`, such as `/downloads`). For an external app, type the **Address**, the app's web page, such as `http://192.168.1.10:8090`. For rTorrent, see [rTorrent address](#rtorrent-address). For aria2, see [aria2 address](#aria2-address).
+6. For an external app, fill in the sign-in. See [Sign-in for each app](#sign-in-for-each-app). **Built-in** needs no sign-in.
 7. Press **Save**, then **Test** on the row.
 
    You should see **Working** next to the name.
 
 :::caution
-If HolyArrs and the Downloader run in separate containers and see the download folder under different paths, imports fail. Fill in the path pair under [Paths](#paths) before the first download.
+If HolyArrs and an external Downloader run in separate containers and see the download folder under different paths, imports fail. Fill in the path pair under [Paths](#paths) before the first download.
 :::
+
+## Built-in torrent engine
+
+**Built-in** downloads and seeds torrents directly inside HolyArrs, with no external torrent app required.
+
+- **Save folder:** Must be a full, writable folder path outside HolyArrs' config folder (not `/` and not inside or holding `/config`). Each category is stored in its own subfolder (`<save folder>/<category>`).
+- **State and resume data:** Stored inside HolyArrs' config folder under `<config>/builtin-torrent/d-<id>/` (`state.json`, `completion.db`, and `metainfo/*.torrent`). Nothing from the engine's state is written into the download folder.
+- **Persistence and shutdown:** Active torrents, file priorities, speed caps, ratio, and seeding time are saved across restarts. On shutdown, HolyArrs flushes state and announces `stopped` to trackers.
+- **Private torrents:** Torrents with `private=1` disable DHT, PeX, and LSD automatically and announce only to their own trackers.
+- **Imports and path maps:** Saving or testing a **Built-in** Downloader registers its save folder so imports read finished files from it automatically (keep downloads and your Library on the same filesystem if you want instant hardlinks).
+- **Docker setup:** Mount both `/config` (for database and torrent state) and a separate writable volume for downloads (such as `/downloads`), plus your media Library volume. The engine binds an open BitTorrent TCP/uTP port automatically; use host networking or publish a port if you want incoming peer connections.
 
 ## Sign-in for each app
 
@@ -106,6 +116,7 @@ HolyArrs files its downloads under this category and only follows that category.
 
 | App | How the category works |
 |---|---|
+| Built-in | A subfolder of the save folder (`<save folder>/<category>`), created automatically |
 | qBittorrent | Made for you if missing |
 | SABnzbd | Must exist first, under Config > Categories |
 | Transmission, Deluge | Stored as a label |
@@ -141,7 +152,7 @@ Off means new downloads still go there, but HolyArrs never pauses, changes or re
 
 ### Remove after seeding
 
-Torrent Downloaders only, and off by default. When it is on, HolyArrs removes a torrent it sent once the import is done and seeding is over. Seeding is over when the torrent app stops seeding it on its own. With qBittorrent and rTorrent you can also set a ratio goal or a seeding time goal; whichever comes first counts. An unknown ratio or seeding time never counts.
+Torrent Downloaders only, and off by default. When it is on, HolyArrs removes a torrent it sent once the import is done and seeding is over. Seeding is over when the torrent app stops seeding it on its own. With Built-in, qBittorrent and rTorrent you can also set a ratio goal or a seeding time goal; whichever comes first counts. An unknown ratio or seeding time never counts.
 
 A Source can have its own seeding goal (see [Sources](sources.md)). A torrent from that Source uses the Source's goal instead of the Downloader's, and qBittorrent gets it when HolyArrs sends the torrent.
 
