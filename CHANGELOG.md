@@ -4,6 +4,7 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- The Status page shows the public address HolyArrs and qBittorrent use, so you can check your VPN, and can warn you when they match. ([#1787](https://github.com/HolyArrs/HolyArrs/issues/1787))
 - Subscribe to your Calendar from Google Calendar, Apple Calendar or Thunderbird: make your own link under My account. It reads the Calendar only, follows your age limit, and you can remove it at any time. ([#1956](https://github.com/HolyArrs/HolyArrs/issues/1956)) [@baptiste-gislot]
 - Movie and show requests each have their own auto-approve switch. ([#1958](https://github.com/HolyArrs/HolyArrs/issues/1958))
 - HolyArrs is now in 75 languages, with 25 new ones: Urdu, Pashto, Marathi, Gujarati, Kannada, Punjabi, Nepali, Sinhala, Burmese, Khmer, Amharic, Swahili, Zulu, Afrikaans, Uzbek, Kazakh, Azerbaijani, Georgian, Armenian, Mongolian, Albanian, Macedonian, Galician, Welsh and French (Canada).

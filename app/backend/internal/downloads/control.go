@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"sort"
@@ -63,6 +64,10 @@ type ClientStatus struct {
 	SlowMode   *bool  `json:"slow_mode,omitempty"`
 	// TimeLeft is a Usenet queue's own estimate in seconds (0 for none).
 	TimeLeft int64 `json:"time_left,omitempty"`
+	// ExternalIPs is the public address the torrent client says it has
+	// (qBittorrent 5.1 and later). Only the IP check shows it, to people who
+	// may change settings.
+	ExternalIPs [2]string `json:"-"` // IPv4 then IPv6, "" for none
 }
 
 // Tracker is one tracker of a torrent.
@@ -747,6 +752,8 @@ func qbitStatus(server []byte, states []string) ClientStatus {
 		Free      int64  `json:"free_space_on_disk"`
 		Conn      string `json:"connection_status"`
 		Alt       *bool  `json:"use_alt_speed_limits"`
+		ExtV4     string `json:"last_external_address_v4"`
+		ExtV6     string `json:"last_external_address_v6"`
 	}
 	_ = json.Unmarshal(server, &s)
 	st := ClientStatus{Speed: s.DLSpeed, UpSpeed: s.ULSpeed, SpeedLimit: max(s.DLLimit, 0), UpLimit: max(s.ULLimit, 0),
@@ -754,6 +761,11 @@ func qbitStatus(server []byte, states []string) ClientStatus {
 	switch s.Conn {
 	case "connected", "firewalled", "disconnected":
 		st.Connection = s.Conn
+	}
+	for i, a := range [2]string{s.ExtV4, s.ExtV6} {
+		if ip, err := netip.ParseAddr(a); err == nil {
+			st.ExternalIPs[i] = ip.Unmap().String()
+		}
 	}
 	// Paused as a whole when there are torrents and none of them is running.
 	st.Paused = len(states) > 0

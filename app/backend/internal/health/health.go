@@ -100,6 +100,8 @@ type Engine struct {
 	Now func() time.Time
 	// Publish tells the web app the checks changed (may be nil).
 	Publish func(topic string, data any)
+	// IP reads the public addresses (nil skips the check).
+	IP *IPCheck
 	// Trailers reports the trailer lookups (nil skips the check).
 	Trailers func(ctx context.Context) Trailers
 	// PluginTrouble is each plugin whose last import check failed, and why
@@ -212,7 +214,7 @@ func (e *Engine) update(ctx context.Context) ([]Result, error) {
 // Check runs every check once and returns the results, without storing.
 func (e *Engine) Check(ctx context.Context) ([]Result, error) {
 	var out []Result
-	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.downloaderKinds, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.pluginChecks, e.update} {
+	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.downloaderKinds, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.pluginChecks, e.ipCheck, e.update} {
 		rs, err := f(ctx)
 		if err != nil {
 			return nil, err
@@ -238,7 +240,7 @@ func (e *Engine) Probe(ctx context.Context, now time.Time) (bool, any, error) {
 		return true, nil, nil
 	}
 	var rs []Result
-	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks} {
+	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.ipCheck} {
 		got, err := f(ctx)
 		if err != nil {
 			return true, nil, err
@@ -331,6 +333,8 @@ func label(kind string) string {
 		return "people check on"
 	case "plugin_import_check":
 		return "import check by plugin"
+	case "ip_check":
+		return "public address of"
 	case "config_folder":
 		return "config folder"
 	case "config_disk":

@@ -296,5 +296,16 @@
 	"health.kind.peopleCheck": "People check",
 	"health.kind.pluginImportCheck": "Plugin import check",
 	"health.check.peopleCheck": "People check",
-	"health.check.pluginImportCheck": "Plugin import check"
+	"health.check.pluginImportCheck": "Plugin import check",
+	"health.ip.title": "Public address",
+	"health.ip.desc": "The address the internet sees, to check your VPN. Compare it with your home's own address.",
+	"health.ip.setting": "Address check",
+	"health.ip.show": "Show the addresses",
+	"health.ip.warn": "Show and warn on match",
+	"health.ip.off": "Off",
+	"health.ip.noServer": "Not checked without the HolyArrs metadata server",
+	"health.ip.failed": "Could not check just now",
+	"health.ip.unknown": "Not reported. qBittorrent 5.1 or later shows it once it reaches trackers or peers.",
+	"health.ip.same": "Same address as HolyArrs: no separate VPN in front of this Downloader",
+	"health.ip.saved": "Address check saved"
 }

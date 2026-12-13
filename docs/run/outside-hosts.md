@@ -27,7 +27,7 @@ If your proxy hands out another range, set `HOLYARRS_FAKEIP_RANGES` to it instea
 
 | Address | `api.holyarrs.com` |
 |---|---|
-| What for | Title, show and music lookups, charts, trailer lists, ratings, Wikipedia details, anime episode maps, extra artwork, and TMDB lookups unless you set your own TMDB key |
+| What for | Title, show and music lookups, charts, trailer lists, ratings, Wikipedia details, anime episode maps, extra artwork, the **Public address** check (the server answers with the address your install comes from and stores nothing; asked without the install token while the Status page shows the card, and every few minutes when it is set to warn), and TMDB lookups unless you set your own TMDB key |
 | When | On first start (to get an install token), then whenever a page or job looks something up |
 | Turn off | Pick **Your own keys** or **Off** under **Where details come from** in **Settings > Metadata** (or set `HOLYARRS_METADATA_MODE`). Nothing is sent to it then, unless you tick extras under Your own keys. See [By choice](#by-choice) |
 | Point elsewhere | `HOLYARRS_METADATA_URL`. Restart after changing |

@@ -93,7 +93,7 @@ Every outside address HolyArrs contacts, and how your own TMDB key changes what 
 | What you look up: search words, and TMDB and MusicBrainz ids on the page | To answer the lookup |
 | Your display language and region | So posters, trailers and where-to-watch match |
 | Standard request headers | To say what answer is wanted and whether a stored copy is current |
-| Your public IP address, like any web request | Used for an install count by country |
+| Your public IP address, like any web request | Used for an install count by country, and sent back to you for the **Public address** check on the **Status** page (that one carries no install token and is not stored) |
 
 Headers sent: `Accept`, `Cache-Control`, `If-None-Match`, and `X-Fetch: ahead` when a page is loaded ahead of time. With **Count this install** off, requests also carry `X-Country-Count: off` and the server leaves your install out of the count.
 

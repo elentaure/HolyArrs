@@ -2801,5 +2801,7 @@
 	"server.importer.a-sample-not-the-full-video": "a sample, not the full video",
 	"server.importer.a-sample-not-the-full-video-2": "a sample, not the full video (it plays {n} minutes)",
 	"server.importer.a-sample-not-the-full-video-3": "a sample, not the full video (it plays {n} seconds)",
-	"server.importer.holds": "holds {names}"
+	"server.importer.holds": "holds {names}",
+	"server.health.setting-is-show-warn-or-off": "setting is \"show\", \"warn\" or \"off\"",
+	"server.health.the-address-check-is-not-running": "the address check is not running"
 }

@@ -8,7 +8,7 @@
 	import type { HealthChecks, HealthStates, ScheduleRow } from '#lib/health/index.ts';
 	import type { OutsideList } from '#lib/requests/index.ts';
 	import { Updates } from '#lib/updates/index.ts';
-	import { HealthSections as Sections, buildRows, groupOrder, groupRows, headline, type StatusInput, type StatusRow } from '#lib/health/index.ts';
+	import { HealthSections as Sections, IpCard, buildRows, groupOrder, groupRows, headline, type StatusInput, type StatusRow } from '#lib/health/index.ts';
 	import { onMount } from 'svelte';
 	import { markCopiesExpected } from '#lib/alerts/index.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -231,6 +231,7 @@
 					<Sections {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} oncopies={copies} {labelOf} {reader} {failed} {hidden} {checkRuns}>
 						{#snippet updates(p)}<Updates {...p} />{/snippet}
 					</Sections>
+					{#if tab === 'parts' && canAct}<IpCard />{/if}
 				</div>
 			{/if}
 		</PageLoader>

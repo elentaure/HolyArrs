@@ -72,6 +72,8 @@ The usual way is [gluetun](https://github.com/qdm12/gluetun), a container that c
 
 To check the VPN is in use, ask qBittorrent's container for its public address: `docker compose exec qbittorrent curl -s https://ipinfo.io/ip`. It should be the VPN's address, not your home's.
 
+HolyArrs also shows it: **Public address** on the **Status** page lists the address HolyArrs uses and the one each qBittorrent (5.1 or later) reports. No service can tell that an address belongs to a VPN, so compare qBittorrent's with your home's. Pick **Show and warn on match** to get a warning when qBittorrent has the same address as HolyArrs. Leave that off if HolyArrs itself is inside the same VPN, since a match is then expected.
+
 ## Things to know
 
 ### Never recreate gluetun on its own

@@ -32,6 +32,8 @@ const (
 type Handlers struct {
 	Store  *database.Store
 	Engine *Engine
+	// IP reads the public addresses (nil: no IP check).
+	IP *IPCheck
 	// States is the supervisor's stage registry (may be nil).
 	States *jobs.Registry
 	// SafeMode says the app started with only the core.
@@ -68,6 +70,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/health/disks", h.disks)
 	m.HandleFunc("GET /api/v1/settings/health", h.getSettings)
 	m.HandleFunc("PUT /api/v1/settings/health", h.putSettings)
+	h.ipRoutes(m)
 }
 
 // NotOwner says whether the caller is signed in and is not the owner.

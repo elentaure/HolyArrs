@@ -576,7 +576,9 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/health/checks/run":                             webserver.PermManageLibrary,
 	"GET /api/v1/health/states":                                  webserver.PermManageLibrary,
 	"GET /api/v1/settings/health":                                webserver.PermSettings,
+	"GET /api/v1/settings/ip-check":                              webserver.PermSettings,
 	"PUT /api/v1/settings/health":                                webserver.PermSettings,
+	"PUT /api/v1/settings/ip-check":                              webserver.PermSettings,
 	"POST /api/v1/library-folders/{id}/check":                    webserver.PermManageLibrary,
 	"PUT /api/v1/library-folders/{id}/path":                      webserver.PermSettings, // a Settings change, like the folder's other edits
 
