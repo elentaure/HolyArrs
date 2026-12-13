@@ -33,7 +33,22 @@ var errSaveRootSet = errors.New("the Downloader has path pairs now")
 // reports later, at import time, is never trusted. It returns the Downloader
 // as saved and the folders it kept; any trouble just keeps nothing.
 func (m *Manager) LearnSaveRoot(ctx context.Context, d domain.Downloader, by domain.Actor) (domain.Downloader, []string) {
-	if len(d.PathMap) > 0 || d.Protocol != "usenet" || d.Removed || m.Store == nil {
+	if len(d.PathMap) > 0 || d.Removed || m.Store == nil {
+		return d, nil
+	}
+	if d.Adapter == "builtin" {
+		f := m.seenHere(d.URL)
+		if f == "" || underAny(f, []string{m.SavePath}) {
+			return d, nil
+		}
+		pm := []domain.PathMap{{Theirs: f, Ours: f}}
+		saved, err := keepSaveRoot(ctx, m.Store, d.ID, pm, by)
+		if err != nil {
+			return d, nil
+		}
+		return saved, []string{f}
+	}
+	if d.Protocol != "usenet" {
 		return d, nil
 	}
 	e, err := m.EngineFor(ctx, d)

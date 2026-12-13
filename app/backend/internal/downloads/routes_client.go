@@ -578,6 +578,8 @@ func (a *Web) rowOwners(ctx context.Context, rows []DownloadRow) {
 // adapterWord is a torrent client's own name for plain sentences.
 func adapterWord(adapter string) string {
 	switch adapter {
+	case "builtin":
+		return "Built-in"
 	case "qbittorrent":
 		return "qBittorrent"
 	case "transmission":

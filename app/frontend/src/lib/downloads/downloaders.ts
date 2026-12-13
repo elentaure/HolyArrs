@@ -33,7 +33,7 @@ export function samePathPair(p: PathMap): boolean {
 export interface DownloaderView {
 	id: number;
 	name: string;
-	kind: 'qbittorrent' | 'sabnzbd' | 'transmission' | 'nzbget' | 'deluge' | 'rtorrent' | 'aria2' | 'plugin-torrent' | 'plugin-usenet' | 'plugin';
+	kind: 'builtin' | 'qbittorrent' | 'sabnzbd' | 'transmission' | 'nzbget' | 'deluge' | 'rtorrent' | 'aria2' | 'plugin-torrent' | 'plugin-usenet' | 'plugin';
 	/** torrent, usenet, or (kind plugin) a download type the plugin brings, such as soulseek. */
 	protocol: string;
 	url: string;
@@ -80,7 +80,7 @@ export interface SeedingChoice {
 }
 
 /** Downloaders that report ratio and seeding time reliably enough for a goal. */
-export const seedGoalKinds: DownloaderView['kind'][] = ['qbittorrent', 'rtorrent'];
+export const seedGoalKinds: DownloaderView['kind'][] = ['builtin', 'qbittorrent', 'rtorrent'];
 
 export interface DownloaderSettings {
 	stalled_after_hours: number;
@@ -171,6 +171,7 @@ export function pendingAttempts(attempts: DownloaderAttempt[] | undefined): Down
 export { testVersion } from '../core/test-tag.ts';
 
 export const kindWords: Record<DownloaderView['kind'], string> = {
+	builtin: 'Built-in',
 	qbittorrent: 'qBittorrent',
 	sabnzbd: 'SABnzbd',
 	transmission: 'Transmission',
@@ -239,7 +240,7 @@ export function emptyForm(kind: DownloaderView['kind'] = 'qbittorrent'): Downloa
 	return {
 		name: kindWords[kind],
 		kind,
-		url: kind === 'sabnzbd' ? 'http://' : 'http://',
+		url: kind === 'builtin' ? '' : 'http://',
 		username: '',
 		secret: '',
 		category: kind === 'sabnzbd' ? 'movies' : 'holyarrs',
@@ -315,7 +316,7 @@ export function formBody(f: DownloaderForm): Record<string, unknown> {
 		kind: f.kind,
 		url: f.url.trim(),
 		username: f.kind === 'qbittorrent' || f.kind === 'transmission' || f.kind === 'nzbget' || f.kind === 'rtorrent' ? f.username.trim() : '',
-		secret: f.secret,
+		secret: f.kind === 'builtin' ? '' : f.secret,
 		category: f.category.trim(),
 		category_movies: f.category_movies.trim(),
 		category_shows: f.category_shows.trim(),

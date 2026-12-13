@@ -147,6 +147,7 @@
 	}
 	const kindGroups = $derived([
 		{ id: 'torrents', title: t('settings.downloaders.torrentsHead'), tiles: [
+			{ value: 'builtin' as const, name: 'Built-in', badge: 'BT', hue: 160, hint: t('settings.downloaders.builtinTileHint') },
 			{ value: 'qbittorrent' as const, name: 'qBittorrent', badge: 'qB', hue: 210, hint: t('settings.downloaders.mostUsed') },
 			{ value: 'transmission' as const, name: 'Transmission', badge: 'Tr', hue: 0 },
 			{ value: 'deluge' as const, name: 'Deluge', badge: 'De', hue: 195 },
@@ -161,7 +162,8 @@
 
 	function pickKind(k: DownloaderForm['kind']) {
 		const fresh = emptyForm(k);
-		form = { ...fresh, url: form.url !== 'http://' ? form.url : fresh.url, allow_local_network: form.allow_local_network, writable: form.writable };
+		const keepUrl = k !== 'builtin' && form.kind !== 'builtin' && form.url !== 'http://' && form.url !== '';
+		form = { ...fresh, url: keepUrl ? form.url : fresh.url, allow_local_network: form.allow_local_network, writable: form.writable };
 		qbitWay = 'key';
 		kindChosen = true;
 	}
@@ -170,34 +172,15 @@
 		return kind === 'transmission' || kind === 'nzbget' || kind === 'rtorrent' || (kind === 'qbittorrent' && qbitWay === 'login');
 	}
 
-	function addressPlaceholder(kind: DownloaderForm['kind']): string {
-		switch (kind) {
-			case 'sabnzbd':
-				return 'http://192.168.1.10:8080';
-			case 'transmission':
-				return 'http://192.168.1.10:9091';
-			case 'nzbget':
-				return 'http://192.168.1.10:6789';
-			case 'deluge':
-				return 'http://192.168.1.10:8112';
-			case 'rtorrent':
-				return 'http://192.168.1.10:8000/RPC2';
-			case 'aria2':
-				return 'http://192.168.1.10:6800/jsonrpc';
-			default:
-				return 'http://192.168.1.10:8090';
-		}
-	}
-
-	function categoryHint(kind: DownloaderForm['kind']): string {
-		if (kind === 'sabnzbd') return t('settings.downloaders.catSab');
-		if (kind === 'transmission') return t('settings.downloaders.catTransmission');
-		if (kind === 'deluge') return t('settings.downloaders.catDeluge');
-		if (kind === 'rtorrent') return t('settings.downloaders.catRtorrent');
-		if (kind === 'aria2') return t('settings.downloaders.catAria2');
-		if (kind === 'nzbget') return t('settings.downloaders.catNzbget');
-		return t('settings.downloaders.catQbit');
-	}
+	const placeholders: Partial<Record<DownloaderForm['kind'], string>> = {
+		builtin: '/downloads', sabnzbd: 'http://192.168.1.10:8080', transmission: 'http://192.168.1.10:9091',
+		nzbget: 'http://192.168.1.10:6789', deluge: 'http://192.168.1.10:8112', rtorrent: 'http://192.168.1.10:8000/RPC2', aria2: 'http://192.168.1.10:6800/jsonrpc'
+	};
+	const addressPlaceholder = (kind: DownloaderForm['kind']) => placeholders[kind] ?? 'http://192.168.1.10:8090';
+	const catKeys: Partial<Record<DownloaderForm['kind'], string>> = {
+		builtin: 'catBuiltin', sabnzbd: 'catSab', transmission: 'catTransmission', deluge: 'catDeluge', rtorrent: 'catRtorrent', aria2: 'catAria2', nzbget: 'catNzbget'
+	};
+	const categoryHint = (kind: DownloaderForm['kind']) => t(`settings.downloaders.${catKeys[kind] ?? 'catQbit'}`);
 
 	async function save(e?: SubmitEvent) {
 		e?.preventDefault();
@@ -392,12 +375,13 @@
 			<Field id="dl-name" label={t('settings.downloaders.name')} style="margin-top: var(--s-4)">
 				<input id="dl-name" class="input" bind:value={form.name} maxlength="80" required />
 			</Field>
-			<Field id="dl-url" label={t('settings.downloaders.address')} hint={t('settings.downloaders.addressHint')}>
+			<Field id="dl-url" label={form.kind === 'builtin' ? t('settings.downloaders.saveFolder') : t('settings.downloaders.address')} hint={form.kind === 'builtin' ? t('settings.downloaders.saveFolderHint') : t('settings.downloaders.addressHint')}>
 				<input id="dl-url" class="input mono" bind:value={form.url} autocomplete="off" spellcheck="false" required placeholder={addressPlaceholder(form.kind)} />
 			</Field>
 			{#if form.kind === 'qbittorrent'}
 				<Field id="dl-qbit-way" label={t('settings.downloaders.signInWith')}><span data-testid="dl-qbit-way"><SegmentedControl label={t('settings.downloaders.signInWith')} value={qbitWay} onchange={(v: 'key' | 'login') => pickWay(v)} options={[{ value: 'key', label: t('settings.downloaders.apiKeyLabel') }, { value: 'login', label: t('settings.downloaders.userPass') }]} /></span></Field>
 			{/if}
+			{#if form.kind !== 'builtin'}
 			{#if hasUsername(form.kind)}
 				{@const qbit = form.kind === 'qbittorrent'}
 				<div class="two">
@@ -416,7 +400,10 @@
 					<span class="hint">{form.kind === 'sabnzbd' ? t('settings.downloaders.secretSab') : form.kind === 'qbittorrent' ? t('settings.downloaders.secretQbit') : form.kind === 'aria2' ? t('settings.downloaders.secretAria2') : t('settings.downloaders.secretDeluge')} {t('settings.downloaders.secretKept')}</span>
 				</Field>
 			{/if}
-			{#if form.kind === 'deluge'}
+			{/if}
+			{#if form.kind === 'builtin'}
+				<p class="notice">{t('settings.downloaders.builtinNote')}</p>
+			{:else if form.kind === 'deluge'}
 				<p class="notice">{t('settings.downloaders.delugeNote')}</p>
 			{:else if form.kind === 'rtorrent'}
 				<p class="notice">{t('settings.downloaders.rtorrentNote')}</p>

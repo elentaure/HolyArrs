@@ -32,6 +32,13 @@ func (m *Manager) CheckTyped(ctx context.Context, saved domain.Downloader, in In
 	if useSaved && d.SecretRef != nil && !sameTarget(d, saved) {
 		return d, Health{}, typedError{ErrTypeKey}
 	}
+	if d.Adapter == "builtin" && m.Engine == nil {
+		// Check the save folder directly without opening a second state DB lock.
+		if _, err := checkBuiltinSaveDirWritable(d.URL, m.ConfigDir); err != nil {
+			return d, Health{}, err
+		}
+		return d, Health{Version: builtinVersion, At: time.Now().UTC()}, nil
+	}
 	var e Engine
 	var err error
 	switch {
@@ -45,6 +52,7 @@ func (m *Manager) CheckTyped(ctx context.Context, saved domain.Downloader, in In
 	if err != nil {
 		return d, Health{}, err
 	}
+	defer closeEngine(e)
 	h, err := e.Health(ctx)
 	if err != nil {
 		return d, h, err
@@ -101,6 +109,9 @@ var ErrTypeKey = errors.New("the address or user name differs from the saved one
 // sameTarget says whether d goes to the same scheme, host, port, path and
 // user name as saved, so the saved key may be sent with it.
 func sameTarget(d, saved domain.Downloader) bool {
+	if d.Adapter == "builtin" || saved.Adapter == "builtin" {
+		return hostOf(d.URL) == hostOf(saved.URL)
+	}
 	a, errA := url.Parse(strings.TrimSpace(d.URL))
 	b, errB := url.Parse(strings.TrimSpace(saved.URL))
 	if errA != nil || errB != nil {

@@ -251,6 +251,7 @@
 	.bin { border-radius: var(--r-sm); }
 	.pt span { font-variant-numeric: tabular-nums; }
 	.pm.cmk { display: inline-grid; place-items: center; width: auto; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 5px; font: 700 9px/1 var(--font-ui); letter-spacing: 0.02em; color: var(--cm); background: color-mix(in srgb, var(--cm) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cm) 40%, transparent); }
+	.pm[data-tone='bi'] { --cm: #1a8c5c; }
 	.pm[data-tone='qb'] { --cm: #2f6fd6; }
 	.pm[data-tone='tr'] { --cm: #d23c3c; }
 	.pm[data-tone='de'] { --cm: #5b7388; }
@@ -258,6 +259,7 @@
 	.pm[data-tone='a2'] { --cm: #0f8a7e; }
 	.pm[data-tone='sab'] { --cm: #a87a00; }
 	.pm[data-tone='nzb'] { --cm: #2e8b4a; }
+	:global([data-theme='dark']) .pm[data-tone='bi'] { --cm: #5ce0a8; }
 	:global([data-theme='dark']) .pm[data-tone='qb'] { --cm: #7aa8f5; }
 	:global([data-theme='dark']) .pm[data-tone='tr'] { --cm: #f07a7a; }
 	:global([data-theme='dark']) .pm[data-tone='de'] { --cm: #9db3c6; }

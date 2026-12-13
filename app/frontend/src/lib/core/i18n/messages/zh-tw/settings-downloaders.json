@@ -171,5 +171,10 @@
 	"settings.downloaders.sabPass": "SABnzbd 密碼",
 	"settings.downloaders.keyWrongLogin": "SABnzbd 不接受這組使用者名稱和密碼。",
 	"settings.downloaders.keyNotFound": "無法讀取金鑰。請用「取得金鑰」並從那裡複製。",
-	"settings.downloaders.pluginKind": "外掛程式"
+	"settings.downloaders.pluginKind": "外掛程式",
+	"settings.downloaders.catBuiltin": "Saved in a subfolder with this name inside the save folder.",
+	"settings.downloaders.builtinTileHint": "No extra app needed",
+	"settings.downloaders.saveFolder": "Save folder",
+	"settings.downloaders.saveFolderHint": "A full path to a writable folder on this machine, outside HolyArrs' config folder. Each category gets its own subfolder here.",
+	"settings.downloaders.builtinNote": "Downloads and seeds torrents directly inside HolyArrs, with no external torrent app needed. State and resume data stay in HolyArrs' config folder, while torrent files go to the save folder above."
 }

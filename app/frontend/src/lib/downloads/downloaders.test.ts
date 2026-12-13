@@ -51,6 +51,16 @@ describe('downloaders', () => {
 		expect(emptyForm().writable).toBe(true);
 		expect(emptyForm('sabnzbd').category).toBe('movies');
 		expect(emptyForm('qbittorrent').category).toBe('holyarrs');
+		expect(emptyForm('builtin').url).toBe('');
+		expect(seedingFields('builtin')).toBe('goals');
+		const bf = emptyForm('builtin');
+		bf.url = '/downloads';
+		bf.username = 'ignored';
+		bf.secret = 'ignored';
+		const bbody = formBody(bf);
+		expect(bbody.url).toBe('/downloads');
+		expect(bbody.username).toBe('');
+		expect(bbody.secret).toBe('');
 	});
 
 	it('preserves optional Downloader sign-in names and labels', () => {

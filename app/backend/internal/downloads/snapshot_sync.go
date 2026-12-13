@@ -213,7 +213,7 @@ func (s *Sync) SABOutside(ctx context.Context) bool {
 func Cadence(adapter string, n int, viewer, outsideActive bool, active, idle time.Duration) time.Duration {
 	pick := func(qbit, sab, other time.Duration) time.Duration {
 		switch adapter {
-		case "qbittorrent":
+		case "qbittorrent", "builtin":
 			return qbit
 		case "sabnzbd", "nzbget":
 			return sab
@@ -562,6 +562,13 @@ func (s *Sync) read(ctx context.Context, d domain.Downloader) error {
 			scope = ""
 		} else {
 			jobs = inCategory(jobs, d.Categories())
+		}
+	case d.Adapter == "builtin":
+		if al, ok := e.(AllLister); ok {
+			jobs, err = al.ListAll(cctx)
+			scope = ""
+		} else {
+			jobs, err = listCategories(cctx, e, d.Categories())
 		}
 	case d.Adapter == "rtorrent":
 		// Only what is still downloading, between whole reads on the sweep and

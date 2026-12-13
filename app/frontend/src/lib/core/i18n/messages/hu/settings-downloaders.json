@@ -171,5 +171,10 @@
 	"settings.downloaders.sabPass": "SABnzbd jelszó",
 	"settings.downloaders.keyWrongLogin": "A SABnzbd nem fogadta el ezt a felhasználónevet és jelszót.",
 	"settings.downloaders.keyNotFound": "Nem sikerült beolvasni a kulcsot. Használd ezt: Kulcs lekérése, és másold ki onnan.",
-	"settings.downloaders.pluginKind": "Bővítmény"
+	"settings.downloaders.pluginKind": "Bővítmény",
+	"settings.downloaders.catBuiltin": "Saved in a subfolder with this name inside the save folder.",
+	"settings.downloaders.builtinTileHint": "No extra app needed",
+	"settings.downloaders.saveFolder": "Save folder",
+	"settings.downloaders.saveFolderHint": "A full path to a writable folder on this machine, outside HolyArrs' config folder. Each category gets its own subfolder here.",
+	"settings.downloaders.builtinNote": "Downloads and seeds torrents directly inside HolyArrs, with no external torrent app needed. State and resume data stay in HolyArrs' config folder, while torrent files go to the save folder above."
 }

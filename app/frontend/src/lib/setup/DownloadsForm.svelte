@@ -118,6 +118,14 @@
 		<!-- The form on the left, what connecting does on the right (one column below 1100px). -->
 		<div class="cols">
 			<div class="dl-left">
+				{#if downloaderStep.dl.kind === 'builtin'}
+					<div class="field">
+						<label for="dl-url">{t('settings.downloaders.saveFolder')}</label>
+						<input id="dl-url" class="input" dir="ltr" type="text" bind:value={downloaderStep.dl.url} oninput={() => { downloaderStep.dlError = ''; downloaderStep.dlChecked = false; }} placeholder="/downloads" autocomplete="off" spellcheck="false" aria-invalid={downloaderStep.dlError ? 'true' : undefined} aria-describedby={downloaderStep.dlError ? 'dl-url-error' : undefined} />
+						<span class="hint">{t('settings.downloaders.saveFolderHint')}</span>
+						{#if downloaderStep.dlError}<p class="form-error" id="dl-url-error" role="alert">{downloaderStep.dlError}</p>{/if}
+					</div>
+				{:else}
 				<div class="sfield">
 					<div class="addr-labels"><label for="dl-scheme" class="proto-label">{t('welcome.server.protocol')}</label><label for={found.length && pick !== 'manual' ? 'dl-pick' : 'dl-url'}>{t('welcome.server.ipOrHostPlain')}</label><label for="dl-port" class="port-label">{t('welcome.server.port')}</label></div>
 					<div class="addr-line">
@@ -164,9 +172,10 @@
 						{:else if downloaderStep.dl.kind === 'qbittorrent' && downloaderStep.qbitWay === 'key'}<span class="hint" id="dl-secret-hint">{t('settings.downloaders.secretQbit')}</span>{/if}
 					</div>
 				</div>
+				{/if}
 				{#if downloaderStep.dlChecked}<p class="hint ok-text" role="status" data-testid="dl-checked">{t('welcome.dl.checked', { name: kindWords[downloaderStep.dl.kind], action: t('welcome.connect', { name: kindWords[downloaderStep.dl.kind] }) })}</p>{/if}
 				<div class="sect-acts">
-					{#if downloaderStep.dlEditing == null}<Button type="button" disabled={busy || !host.trim()} busy={downloaderStep.dlChecking} onclick={downloaderStep.checkDl} data-testid="dl-check">{t('welcome.server.check')}</Button>{/if}
+					{#if downloaderStep.dlEditing == null}<Button type="button" disabled={busy || (downloaderStep.dl.kind === 'builtin' ? !downloaderStep.dl.url.trim() : !host.trim())} busy={downloaderStep.dlChecking} onclick={downloaderStep.checkDl} data-testid="dl-check">{t('welcome.server.check')}</Button>{/if}
 					<Button type="submit" variant="primary" disabled={busy || downloaderStep.dlChecking} {busy}>{downloaderStep.dlEditing != null ? t('welcome.save') : t('welcome.connect', { name: kindWords[downloaderStep.dl.kind] })}</Button>
 					{#if downloaderStep.dlList.length}<button class="alt" type="button" disabled={busy} onclick={() => { error = ''; downloaderStep.resetForm(); }}>{t('welcome.cancel')}</button>{/if}
 				</div>

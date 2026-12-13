@@ -171,5 +171,10 @@
 	"settings.downloaders.sabPass": "รหัสผ่าน SABnzbd",
 	"settings.downloaders.keyWrongLogin": "SABnzbd ไม่ยอมรับชื่อผู้ใช้และรหัสผ่านนี้",
 	"settings.downloaders.keyNotFound": "อ่านคีย์ไม่ได้ ใช้ รับคีย์ แล้วคัดลอกจากที่นั่น",
-	"settings.downloaders.pluginKind": "ปลั๊กอิน"
+	"settings.downloaders.pluginKind": "ปลั๊กอิน",
+	"settings.downloaders.catBuiltin": "Saved in a subfolder with this name inside the save folder.",
+	"settings.downloaders.builtinTileHint": "No extra app needed",
+	"settings.downloaders.saveFolder": "Save folder",
+	"settings.downloaders.saveFolderHint": "A full path to a writable folder on this machine, outside HolyArrs' config folder. Each category gets its own subfolder here.",
+	"settings.downloaders.builtinNote": "Downloads and seeds torrents directly inside HolyArrs, with no external torrent app needed. State and resume data stay in HolyArrs' config folder, while torrent files go to the save folder above."
 }

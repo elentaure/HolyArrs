@@ -135,12 +135,12 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 	// same way, even from a local Source: the hash comes from the file, so the
 	// download can be followed.
 	var file []byte
-	noHash := d.Adapter == "qbittorrent" && hash == "" && linkHash(link) == ""
+	noHash := (d.Adapter == "qbittorrent" || d.Adapter == "builtin") && hash == "" && linkHash(link) == ""
 	// With local network access only the Source's own address may be on the
 	// home network, so a link elsewhere is read here too, under that rule.
 	otherHost := allowLocal && sourceLocalHost(link, true) != sourceLocalHost(src.URL, true)
 	if (d.Adapter == "qbittorrent" || d.Adapter == "sabnzbd") && (!allowLocal || noHash || hdr != nil || otherHost) && !strings.HasPrefix(link, "magnet:") ||
-		(PluginAdapter(d.Adapter) || fromPlugin) && !strings.HasPrefix(link, "magnet:") {
+		(d.Adapter == "builtin" || PluginAdapter(d.Adapter) || fromPlugin) && !strings.HasPrefix(link, "magnet:") {
 		// A plugin download client gets the file, never the Source's link.
 		var rt http.RoundTripper
 		if src.ProxyURL != "" || fromPlugin {
@@ -201,7 +201,7 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		// Known from the .torrent before anything downloads.
 		return "", false, releaseRefused{PackedReason}
 	}
-	if d.Adapter == "qbittorrent" && file != nil {
+	if (d.Adapter == "qbittorrent" || d.Adapter == "builtin") && file != nil {
 		// Some trackers print a newline after the file; qBittorrent reads past it.
 		file = bytes.TrimRight(file, " \t\r\n")
 		// Trackers, web seeds and DHT nodes in the file that point at home are left
@@ -223,8 +223,8 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			return "", false, releaseRefused{"the torrent file does not match its info hash"}
 		}
 		if hash == "" {
-			// The hash came from the file, so the earlier look for it in qBittorrent did
-			// not run, and adding a torrent it already has would fail.
+			// The hash came from the file, so the earlier look for it did not run,
+			// and adding a torrent the engine already has would fail.
 			if j, err := e.Get(ctx, h); err == nil {
 				if skip[j.ID] {
 					return "", false, errors.New("the torrent belongs to another download or category")
@@ -243,7 +243,7 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 	// qBittorrent answers an add without an id, so HolyArrs follows the torrent by
 	// its info hash, from the Release or its magnet link. Without one the torrent
 	// would download unseen, so it is not sent.
-	if d.Adapter == "qbittorrent" && hash == "" {
+	if (d.Adapter == "qbittorrent" || d.Adapter == "builtin") && hash == "" {
 		if hash = linkHash(link); hash == "" {
 			return "", false, releaseRefused{"the Release has no info hash, so " + d.Name + "'s download of it could not be followed"}
 		}
@@ -296,7 +296,7 @@ func grabLinkAllowed(adapter, link string, allowLocal bool) (string, error) {
 	if strings.HasPrefix(link, "plugin://") {
 		return link, nil // fetched only through that plugin (grab_fetch)
 	}
-	if (adapter == "qbittorrent" || adapter == "sabnzbd" || PluginAdapter(adapter)) && !trackerAllowed(link, allowLocal) {
+	if (adapter == "qbittorrent" || adapter == "sabnzbd" || adapter == "builtin" || PluginAdapter(adapter)) && !trackerAllowed(link, allowLocal) {
 		return "", errors.New("the Release link points at a local or blocked address")
 	}
 	return link, nil

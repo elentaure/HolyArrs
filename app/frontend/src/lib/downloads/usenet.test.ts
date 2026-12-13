@@ -68,6 +68,7 @@ describe('sab audit fixes', () => {
 
 describe('controllable', () => {
 	it('offers row controls only for engines that take them', () => {
+		expect(controllable('builtin')).toBe(true);
 		expect(controllable('qbittorrent')).toBe(true);
 		expect(controllable('sabnzbd')).toBe(true);
 		expect(controllable(undefined)).toBe(true);

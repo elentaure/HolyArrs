@@ -193,6 +193,8 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	if o.store != nil {
 		o.store(s)
 	}
+	var closeDownloads func() error
+	defer closeDownloadEngines(&closeDownloads)
 	// The loops end before the store closes; one stuck in code that ignores
 	// its context is left behind after a while so the app still stops.
 	defer func() {
@@ -305,6 +307,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		},
 		SourceHeader: sources.FileHeaders(vault),
 		FromVault:    vault.Get, PluginEngine: pluginDownloader(phooks)}
+	closeDownloads = dm.Close
 	// Background download reader: one reader per Downloader inside the
 	// "downloads" loop; the Manager and the Downloads view read its snapshots.
 	dls := &downloads.Sync{Store: &downloads.Store{}, DB: s, Manager: dm, Lines: downloads.TorrentLines}

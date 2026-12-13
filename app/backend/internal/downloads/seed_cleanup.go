@@ -37,7 +37,7 @@ type SeedingChoice struct {
 }
 
 // seedGoalAdapters can report a torrent's ratio and seeding time reliably.
-var seedGoalAdapters = map[string]bool{"qbittorrent": true, "rtorrent": true}
+var seedGoalAdapters = map[string]bool{"qbittorrent": true, "rtorrent": true, "builtin": true}
 
 // applySeeding checks c and stores it on d.
 func applySeeding(c SeedingChoice, d *domain.Downloader) error {
@@ -236,7 +236,7 @@ func clientStopped(adapter string, j Job) bool {
 		return false
 	}
 	switch adapter {
-	case "qbittorrent":
+	case "qbittorrent", "builtin":
 		return j.Detail == "pausedUP" || j.Detail == "stoppedUP"
 	case "transmission":
 		return j.Detail == "0"

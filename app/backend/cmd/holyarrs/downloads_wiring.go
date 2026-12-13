@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
@@ -41,3 +42,11 @@ func (a *handlers) addMatchedShow(ctx context.Context, id string) (int64, error)
 // DownloadsWeb is the Downloads routes' handler, for the program's wiring
 // (the background reader's matching and live updates).
 func (a *handlers) DownloadsWeb() *downloads.Web { return a.dl }
+
+func closeDownloadEngines(fn *func() error) {
+	if fn != nil && *fn != nil {
+		if err := (*fn)(); err != nil {
+			log.Printf("downloads: close engines: %v", err)
+		}
+	}
+}

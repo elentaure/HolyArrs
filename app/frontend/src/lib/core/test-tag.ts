@@ -3,6 +3,7 @@
 // Known apps by the lowercase word that appears in their test reply.
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 const apps: Record<string, string> = {
+	builtin: 'Built-in',
 	qbittorrent: 'qBittorrent',
 	sabnzbd: 'SABnzbd',
 	transmission: 'Transmission',

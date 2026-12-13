@@ -5,8 +5,8 @@ import { api, message, ApiError } from '#lib/core/api.ts';
 import { t as say } from '#lib/core/i18n/i18n.svelte.ts';
 
 export function createWelcomeDownloader(ctx: any) {
-	const dlKinds: DownloaderForm['kind'][] = ['qbittorrent', 'sabnzbd', 'transmission', 'nzbget', 'deluge', 'rtorrent', 'aria2'];
-	const dlPorts: Record<DownloaderForm['kind'], string> = { qbittorrent: '8080', sabnzbd: '8080', transmission: '9091', nzbget: '6789', deluge: '8112', rtorrent: '8000', aria2: '6800', 'plugin-torrent': '', 'plugin-usenet': '', plugin: '' };
+	const dlKinds: DownloaderForm['kind'][] = ['builtin', 'qbittorrent', 'sabnzbd', 'transmission', 'nzbget', 'deluge', 'rtorrent', 'aria2'];
+	const dlPorts: Record<DownloaderForm['kind'], string> = { builtin: '', qbittorrent: '8080', sabnzbd: '8080', transmission: '9091', nzbget: '6789', deluge: '8112', rtorrent: '8000', aria2: '6800', 'plugin-torrent': '', 'plugin-usenet': '', plugin: '' };
 	let dl = $state<DownloaderForm>(emptyForm());
 	// Every connected downloader, each with its last test answer; the form shows when there is none yet or the owner adds another.
 	let dlList = $state<DownloaderView[]>([]);
@@ -64,8 +64,10 @@ export function createWelcomeDownloader(ctx: any) {
 		ctx.error = '';
 		dlError = '';
 		dlAuth = '';
-		const url = dl.url;
-		dl = { ...emptyForm(k), url: url !== 'http://' ? url : 'http://' };
+		const prev = dl;
+		const fresh = emptyForm(k);
+		const keepUrl = k !== 'builtin' && prev.kind !== 'builtin' && prev.url !== 'http://' && prev.url !== '';
+		dl = { ...fresh, url: keepUrl ? prev.url : fresh.url };
 		qbitWay = 'key';
 	}
 	// Cancel and a finished save: an empty form, asking for the key again.
@@ -136,9 +138,9 @@ export function createWelcomeDownloader(ctx: any) {
 		ctx.busy = true;
 		dlError = '';
 		dlAuth = '';
-		// A bare host:port gets http:// in front.
+		// A bare host:port gets http:// in front (not for the built-in save folder).
 		const u = dl.url.trim();
-		if (u && !/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) dl.url = `http://${u}`;
+		if (dl.kind !== 'builtin' && u && !/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) dl.url = `http://${u}`;
 		try {
 			const editing = dlEditing;
 			// Key mode never sends a user name left over from the other way.
@@ -185,7 +187,7 @@ export function createWelcomeDownloader(ctx: any) {
 		dlAuth = '';
 		dlChecked = false;
 		const u = dl.url.trim();
-		if (u && !/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) dl.url = `http://${u}`;
+		if (dl.kind !== 'builtin' && u && !/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) dl.url = `http://${u}`;
 		dlChecking = true;
 		try {
 			const body = { ...formBody(dl), ...(dl.kind === 'qbittorrent' && qbitWay === 'key' ? { username: '' } : {}) };

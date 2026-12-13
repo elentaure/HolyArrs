@@ -42,11 +42,11 @@ func packWindow(ctx context.Context, db database.Querier, rel domain.Release, it
 }
 
 // packDownloaders keeps the Downloaders that can fetch part of a pack:
-// qBittorrent that HolyArrs may change.
+// qBittorrent and the built-in torrent engine that HolyArrs may change.
 func packDownloaders(dls []domain.Downloader) []domain.Downloader {
 	var out []domain.Downloader
 	for _, d := range dls {
-		if d.Adapter == "qbittorrent" && !readOnlyFor(d) {
+		if (d.Adapter == "qbittorrent" || d.Adapter == "builtin") && !readOnlyFor(d) {
 			out = append(out, d)
 		}
 	}

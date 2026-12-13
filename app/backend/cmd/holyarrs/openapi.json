@@ -2161,6 +2161,7 @@
           "kind": {
             "description": "required when adding; cannot change",
             "enum": [
+              "builtin",
               "qbittorrent",
               "sabnzbd",
               "transmission",
@@ -14641,7 +14642,7 @@
         "x-holyarrs-scope": "read"
       },
       "post": {
-        "description": "Adds qBittorrent, Transmission, Deluge, rTorrent or aria2 for torrents, or SABnzbd or NZBGet for Usenet. The key or password goes to the vault. Needs a recent sign-in.",
+        "description": "Adds the built-in torrent engine, qBittorrent, Transmission, Deluge, rTorrent or aria2 for torrents, or SABnzbd or NZBGet for Usenet. The key or password goes to the vault. Needs a recent sign-in.",
         "operationId": "addDownloader",
         "requestBody": {
           "content": {

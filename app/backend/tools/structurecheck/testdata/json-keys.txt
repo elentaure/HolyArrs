@@ -287,6 +287,8 @@ badge
 badges
 banner
 barcode
+base_downloaded
+base_uploaded
 batch
 bazarr
 belongs_to_collection
@@ -520,10 +522,10 @@ default_pick_rules_id
 default_url
 defaults
 delay_profiles
-deleted
 deleteFiles
 delete_at_once
 delete_files
+deleted
 deleted_at
 delivery
 deluge
@@ -735,6 +737,7 @@ file_lock_reason
 file_name
 file_path
 file_pattern
+file_priorities
 file_rules
 file_url
 filelist
@@ -1828,6 +1831,7 @@ salt
 same_as
 sample_rate
 savePath
+save_dir
 save_path
 saved
 saved_at
@@ -1929,6 +1933,7 @@ severity
 sha256
 shape
 share_limit_action
+share_limits
 share_ratio
 shelf
 show

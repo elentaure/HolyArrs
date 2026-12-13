@@ -11,6 +11,7 @@ describe('test tag words', () => {
 	it('names the app and adds a count', () => {
 		expect(testLabel('It answered: qbittorrent 5.1.2.')).toBe('qBittorrent v5.1.2');
 		expect(testLabel('It answered: rtorrent 0.16.25')).toBe('rTorrent v0.16.25');
+		expect(testLabel('It answered: builtin 1.0.0.')).toBe('Built-in v1.0.0');
 		expect(testLabel('It answered: aria2 1.36.0.')).toBe('aria2 v1.36.0');
 		expect(testLabel('Prowlarr 1.30.2.4939 answered.', 'Prowlarr', '3 indexers')).toBe('Prowlarr v1.30.2 · 3 indexers');
 		expect(testLabel('The Source answered.')).toBe('Connected');

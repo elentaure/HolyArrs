@@ -171,5 +171,10 @@
 	"settings.downloaders.sabPass": "Пароль SABnzbd",
 	"settings.downloaders.keyWrongLogin": "SABnzbd не прийняв це ім'я користувача й пароль.",
 	"settings.downloaders.keyNotFound": "Не вдалося прочитати ключ. Скористайтеся «Отримати ключ» і скопіюйте його звідти.",
-	"settings.downloaders.pluginKind": "Плагін"
+	"settings.downloaders.pluginKind": "Плагін",
+	"settings.downloaders.catBuiltin": "Saved in a subfolder with this name inside the save folder.",
+	"settings.downloaders.builtinTileHint": "No extra app needed",
+	"settings.downloaders.saveFolder": "Save folder",
+	"settings.downloaders.saveFolderHint": "A full path to a writable folder on this machine, outside HolyArrs' config folder. Each category gets its own subfolder here.",
+	"settings.downloaders.builtinNote": "Downloads and seeds torrents directly inside HolyArrs, with no external torrent app needed. State and resume data stay in HolyArrs' config folder, while torrent files go to the save folder above."
 }

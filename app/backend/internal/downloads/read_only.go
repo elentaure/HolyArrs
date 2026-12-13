@@ -94,6 +94,22 @@ type roAria2 struct {
 	roSessioner
 }
 
+// roBuiltin is the built-in torrent engine's shape.
+type roBuiltin struct {
+	*roCore
+	roController
+	roTorrentController
+	roTorrentInspector
+	roAllLister
+	roActiveLister
+	roSessioner
+	roTorrentAdder
+	roTorrentFolders
+	roTorrentBulk
+	roShareLimiter
+	roMover
+}
+
 type roUsenetQueue struct{ c *roCore }
 
 type roController struct{ c *roCore }
@@ -315,6 +331,9 @@ func readOnlyWrap(inner Engine, allowAdd bool) Engine {
 		return roRTorrent{c, roController{c}, roActiveLister{c}}
 	case shapeOf(&Aria2{}):
 		return roAria2{c, roController{c}, roSessioner{c}}
+	case shapeOf(&BuiltinTorrent{}):
+		return roBuiltin{c, roController{c}, roTorrentController{c}, roTorrentInspector{c}, roAllLister{c}, roActiveLister{c},
+			roSessioner{c}, roTorrentAdder{c}, roTorrentFolders{c}, roTorrentBulk{c}, roShareLimiter{c}, roMover{c}}
 	case shapeOf(&Transmission{}):
 		return roTransmission{c, roAllLister{c}}
 	}

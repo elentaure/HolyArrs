@@ -7,7 +7,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -161,9 +164,11 @@ type TagsError struct {
 	Title    []string
 }
 
-// Forget drops the cached engine of a Downloader after an edit.
+// Forget drops the cached engine of a Downloader after an edit, closing it if
+// it holds local resources (such as the built-in torrent engine).
 func (m *Manager) Forget(id int64) {
 	m.mu.Lock()
+	prev := m.engines[id]
 	delete(m.engines, id)
 	delete(m.sessions, id) // a new address may be another client, so its run id says nothing
 	delete(m.restarts, id)
@@ -172,7 +177,40 @@ func (m *Manager) Forget(id int64) {
 	}
 	m.engineGeneration[id]++
 	m.mu.Unlock()
+	closeEngine(prev)
 	m.Kick(id) // read with the new settings now, not after a widened wait
+}
+
+// Close shuts down every cached engine that implements io.Closer.
+func (m *Manager) Close() error {
+	m.mu.Lock()
+	var list []Engine
+	for id, e := range m.engines {
+		list = append(list, e)
+		delete(m.engines, id)
+	}
+	m.mu.Unlock()
+	var errs []error
+	for _, e := range list {
+		if err := closeEngine(e); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func closeEngine(e Engine) error {
+	if e == nil {
+		return nil
+	}
+	if g, ok := e.(*guardedEngine); ok {
+		e = g.Engine
+	}
+	e = unwrapReadOnly(e)
+	if c, ok := e.(io.Closer); ok {
+		return c.Close()
+	}
+	return nil
 }
 
 // SetSpeedLimit caps a Downloader's speeds in bytes per second now and for the
@@ -296,6 +334,25 @@ func (m *Manager) engineWith(d domain.Downloader, secret string) (Engine, error)
 		e.Keep = m.libraryFolders
 		e.LimitDown, e.LimitUp = caps.down, caps.up // a cap set on this Downloader goes on what it takes
 		return e, nil
+	case "builtin":
+		stateRoot := m.ConfigDir
+		if stateRoot == "" && m.Store != nil {
+			stateRoot = m.Store.Dir()
+		}
+		if stateRoot == "" {
+			stateRoot = os.TempDir()
+		}
+		return NewBuiltinTorrent(BuiltinOptions{
+			SaveDir:    d.URL,
+			StateDir:   filepath.Join(stateRoot, "builtin-torrent", fmt.Sprintf("d-%d", d.ID)),
+			ConfigDir:  m.ConfigDir,
+			Category:   d.Category,
+			Others:     otherCategories(d),
+			Keep:       m.libraryFolders,
+			LimitDown:  caps.down,
+			LimitUp:    caps.up,
+			AllowLocal: d.AllowLocal,
+		})
 	}
 	return nil, fmt.Errorf("no engine for adapter %q", d.Adapter)
 }
@@ -399,6 +456,7 @@ func (m *Manager) engine(ctx context.Context, d domain.Downloader) (Engine, erro
 	m.mu.Lock()
 	if generation != m.engineGeneration[d.ID] {
 		m.mu.Unlock()
+		closeEngine(e)
 		return nil, errors.New("the Downloader changed while connecting; try again")
 	}
 	if m.engines == nil {
@@ -406,6 +464,7 @@ func (m *Manager) engine(ctx context.Context, d domain.Downloader) (Engine, erro
 	}
 	if existing := m.engines[d.ID]; existing != nil {
 		m.mu.Unlock()
+		closeEngine(e)
 		return existing, nil
 	}
 	m.engines[d.ID] = e

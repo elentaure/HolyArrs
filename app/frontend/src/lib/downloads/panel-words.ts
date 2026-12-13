@@ -92,6 +92,7 @@ export const badKind = (kind: string) => /fail|error|stall|vanish|missing|errore
 /** Short letters and a tone for a Downloader kind. */
 export function clientMark(kind: string | undefined): { mark: string; tone: string } {
 	switch (kind) {
+		case 'builtin': return { mark: 'BT', tone: 'bi' };
 		case 'qbittorrent': return { mark: 'qB', tone: 'qb' };
 		case 'transmission': return { mark: 'Tr', tone: 'tr' };
 		case 'deluge': return { mark: 'De', tone: 'de' };

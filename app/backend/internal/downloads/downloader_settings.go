@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -296,8 +297,8 @@ func HealthOf(d domain.Downloader, now time.Time) HealthView {
 
 func hostOf(raw string) string {
 	u, err := url.Parse(raw)
-	if err != nil {
-		return raw
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return filepath.Clean(strings.TrimSpace(raw))
 	}
 	return u.Scheme + "://" + u.Host
 }
@@ -314,7 +315,7 @@ func fill(in Input, d *domain.Downloader, isNew bool) error {
 	d.Name = name
 	if isNew || in.Adapter != "" {
 		switch in.Adapter {
-		case "qbittorrent", "transmission", "deluge", "rtorrent", "aria2":
+		case "qbittorrent", "transmission", "deluge", "rtorrent", "aria2", "builtin":
 			d.Protocol = "torrent"
 		case "sabnzbd", "nzbget", "plugin-usenet":
 			d.Protocol = "usenet"
@@ -334,7 +335,13 @@ func fill(in Input, d *domain.Downloader, isNew bool) error {
 		}
 		d.Adapter = in.Adapter
 	}
-	if raw := strings.TrimSpace(in.URL); PluginAdapter(d.Adapter) && (raw != "" || isNew) {
+	if raw := strings.TrimSpace(in.URL); d.Adapter == "builtin" && (raw != "" || isNew) {
+		clean, err := checkBuiltinSaveDir(raw, "")
+		if err != nil {
+			return err
+		}
+		d.URL = clean
+	} else if PluginAdapter(d.Adapter) && (raw != "" || isNew) {
 		if _, ok := PluginID(raw); !ok {
 			return ErrURL
 		}
@@ -525,7 +532,7 @@ func checkCategory(raw, adapter string) (string, error) {
 	if adapter == "deluge" && strings.Trim(c, "abcdefghijklmnopqrstuvwxyz0123456789_.-") != "" {
 		return "", ErrDelugeLabel
 	}
-	if adapter == "aria2" && (c == "." || c == ".." || strings.ContainsAny(c, `:*?"<>|`) || strings.ContainsFunc(c, func(r rune) bool { return r < 0x20 || r == 0x7f })) {
+	if (adapter == "aria2" || adapter == "builtin") && (c == "." || c == ".." || strings.ContainsAny(c, `:*?"<>|`) || strings.ContainsFunc(c, func(r rune) bool { return r < 0x20 || r == 0x7f })) {
 		return "", ErrAria2Folder
 	}
 	return c, nil

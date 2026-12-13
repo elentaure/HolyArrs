@@ -171,5 +171,10 @@
 	"settings.downloaders.sabPass": "SABnzbd கடவுச்சொல்",
 	"settings.downloaders.keyWrongLogin": "SABnzbd அந்தப் பயனர்பெயரையும் கடவுச்சொல்லையும் ஏற்கவில்லை.",
 	"settings.downloaders.keyNotFound": "விசையைப் படிக்க முடியவில்லை. விசையைப் பெறு பயன்படுத்தி அங்கிருந்து நகலெடுங்கள்.",
-	"settings.downloaders.pluginKind": "செருகுநிரல்"
+	"settings.downloaders.pluginKind": "செருகுநிரல்",
+	"settings.downloaders.catBuiltin": "Saved in a subfolder with this name inside the save folder.",
+	"settings.downloaders.builtinTileHint": "No extra app needed",
+	"settings.downloaders.saveFolder": "Save folder",
+	"settings.downloaders.saveFolderHint": "A full path to a writable folder on this machine, outside HolyArrs' config folder. Each category gets its own subfolder here.",
+	"settings.downloaders.builtinNote": "Downloads and seeds torrents directly inside HolyArrs, with no external torrent app needed. State and resume data stay in HolyArrs' config folder, while torrent files go to the save folder above."
 }

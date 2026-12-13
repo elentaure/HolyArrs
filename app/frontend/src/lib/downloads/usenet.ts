@@ -25,7 +25,7 @@ export function pausable(r: { protocol?: string; phase?: string; downloader_kind
 
 /** Whether the Downloader kind takes pause, resume, retry and the other row controls; Transmission, Deluge, rTorrent, aria2 and NZBGet do not yet. An unknown kind is allowed and the server answers. */
 export function controllable(kind?: string): boolean {
-	return !kind || kind === 'qbittorrent' || kind === 'sabnzbd';
+	return !kind || kind === 'builtin' || kind === 'qbittorrent' || kind === 'sabnzbd';
 }
 
 /** The words for a Usenet job's step after the download, from client_hint. */
